@@ -1,0 +1,20 @@
+country_code,country_name,country_iso2,country_iso3
+4,Afghanistan,AF,AFG
+32,Argentina,AR,ARG
+76,Brazil,BR,BRA
+156,China,CN,CHN
+170,Colombia,CO,COL
+276,Germany,DE,DEU
+360,Indonesia,ID,IDN
+380,Italy,IT,ITA
+392,Japan,JP,JPN
+410,Rep. of Korea,KR,KOR
+458,Malaysia,MY,MYS
+490,"Other Asia, nes",TW,TWN
+586,Pakistan,PK,PAK
+643,Russian Federation,RU,RUS
+699,India,IN,IND
+702,Singapore,SG,SGP
+764,Thailand,TH,THA
+804,Ukraine,UA,UKR
+842,USA,US,USA

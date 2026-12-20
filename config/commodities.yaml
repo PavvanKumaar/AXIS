@@ -1,0 +1,17 @@
+# Watched HS6 codes (HS2017 / BACI HS17). Adding a code here is all it takes to start
+# tracking it: rerun `axis-pipeline build`. Codes must be quoted 6-digit strings.
+# Seed list from openspec/changes/foundations-trade-data/design.md §5; edit freely.
+hs_revision: HS17
+codes:
+  - {hs6: "151110", group: oils, label: Crude palm oil}
+  - {hs6: "151190", group: oils, label: Refined palm oil and fractions}
+  - {hs6: "150710", group: oils, label: Crude soybean oil}
+  - {hs6: "151211", group: oils, label: Crude sunflower-seed oil}
+  - {hs6: "294110", group: pharma, label: Penicillins and derivatives}
+  - {hs6: "294190", group: pharma, label: Other antibiotics}
+  - {hs6: "292429", group: pharma, label: Other cyclic amides (incl. paracetamol)}
+  - {hs6: "291639", group: pharma, label: Other aromatic monocarboxylic acids (incl. ibuprofen)}
+  - {hs6: "854231", group: chips, label: Processors and controllers (ICs)}
+  - {hs6: "854232", group: chips, label: Memories (ICs)}
+  - {hs6: "854239", group: chips, label: Other integrated circuits}
+  - {hs6: "854129", group: chips, label: Transistors other than photosensitive (>=1 W)}

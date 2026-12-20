@@ -1,0 +1,21 @@
+{
+ "elements": 1,
+ "count": 1,
+ "data": [
+  {
+   "datasetCode": 699202305,
+   "typeCode": "C",
+   "freqCode": "M",
+   "period": "202305",
+   "reporterCode": 699,
+   "reporterISO": "IND",
+   "reporterDesc": "India",
+   "classificationCode": "H6",
+   "isOriginalClassification": true,
+   "lastReleased": "2023-07-12T00:00:00",
+   "firstReleased": "2023-07-12T00:00:00",
+   "totalRecords": 182000
+  }
+ ],
+ "error": ""
+}
