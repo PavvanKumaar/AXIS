@@ -8,9 +8,9 @@ AXIS (Analytical eXposure Intelligence System) is a working tool for procurement
 
 1. **Data first, decoration last.** No illustrations, mascots, gradients, glows, glassmorphism or emoji.
 2. **Dense but orderly.** Analysts live in Excel and SAP. Prefer tables, compact cards and small multiples over big hero numbers.
-3. **Evidence everywhere.** Every figure carries a source, an "as of" date and, where relevant, a confidence level.
+3. **Evidence everywhere.** Every figure carries a source, its data year and release (or an "as of" date for events) and, where relevant, a confidence level.
 4. **Motion only when it means something.** Motion orients (camera moves, panel entry, active-nav slide) or signals change (new data highlight). It never entertains.
-5. **Plain, specific language.** "Import share", "Concentration (HHI)", "Shortfall range, 3 months". No "Oops!", no exclamation marks.
+5. **Plain, specific language.** "Import share", "Concentration (HHI)", "Potential exposure", "Conditional estimate, 3 months". No "Oops!", no exclamation marks.
 6. **Fast is a feature.** Interactions respond in under 100 ms; the UI never blocks on network.
 
 ---
@@ -60,7 +60,7 @@ Rules:
 
 - **Sequential (exposure share, choropleth):** `#0D1C42 → #22396F → #3A5590 → #7A8DB8 → #CFC6A8 → #FCF1D0` (low → high). High exposure reads as "lit up" in cream.
 - **Categorical (up to 6 series):** `#7A8DB8`, `#FCF1D0`, `#E3A33B`, `#4CA77A`, `#B08FD8`, `#6E9BE0`. Beyond 6 series, group into "Other".
-- **Scenario fan:** central line `cream-100` 2 px; band from optimistic to pessimistic in `navy-600` at 35% opacity.
+- **Scenario fan:** central line `cream-100` 2 px; band from optimistic to pessimistic in `navy-600` at 35% opacity. The band shows the three replacement assumption cases, not a confidence interval, and its legend says so.
 
 ### 2.5 Light mode
 
@@ -181,7 +181,7 @@ The nav must feel instant and continuous. Implement all of the following:
 ## 6. Map style
 
 - **Basemap:** custom dark vector style built from OpenFreeMap / OpenMapTiles. Water `#010736`, land `#0D1C42`, country borders `rgba(252,241,208,0.12)` at 0.5 px, no terrain, no roads below zoom 6, labels in `cream-300` at 11 px for countries only.
-- **Choropleth:** countries filled with the sequential scale (§2.4) by share of India's imports for the selected commodity. Always show a legend with the scale, units and data year.
+- **Choropleth:** countries filled with the sequential scale (§2.4) by share of India's import spending (USD value) for the selected HS6. Always show a legend with the scale, units, data year and release.
 - **Events:** circles sized by severity (6 / 9 / 12 px radius), filled with the severity colour at 85% opacity, 1 px `navy-950` outline. Clusters show a count in a `navy-700` circle.
 - **Performance:** markers are GPU layers (`circle` / `symbol` or deck.gl), never DOM markers. Country shapes simplified (Natural Earth 1:50m via mapshaper, < 1 MB). Map loads with `next/dynamic` and `ssr: false`.
 
@@ -197,8 +197,8 @@ Built on **shadcn/ui** (Radix primitives + Tailwind), restyled with the tokens a
 | Table | Sticky header, 11 px uppercase headers, right-aligned numbers, sortable columns, row hover `navy-850`, selected row 2 px `navy-700` left border. Virtualise beyond 200 rows (TanStack Virtual). |
 | KPI tile | Label (caption), value (24 px tabular), change vs previous period, source + as-of line. Max 4 per row. |
 | Severity badge | 4 px radius, label + colour dot: `● Critical`, `● Watch`, `● Info`. |
-| Evidence line | Under every figure: `Source: CEPII BACI · as of 2024 · confidence High`. Clickable to open the evidence panel. |
-| Detail panel | Header (name, type, severity), KPI row, "Why this matters" (2–3 lines), exposure table, fallback countries, sources list. |
+| Evidence line | Under every figure: `Source: CEPII BACI V202601 · data year 2024 · confidence High`. The data year comes from the release, never hard-coded copy. Clickable to open the evidence panel. |
+| Detail panel | Header (name, type, severity), KPI row, "Why this matters" (2–3 lines), exposure table, fallback countries, sources list. Event panels say "potential exposure", never "impact". |
 | Command palette | `⌘K`, searches commodities, HS codes, countries, events and pages. |
 | Toast | Bottom-right, cream text on `navy-900`, 4 s, for confirmations only ("Watchlist saved"). Errors stay until dismissed. |
 | Empty state | One sentence + one action: "No events touch your watchlist in the last 7 days. Edit watchlist". No illustration. |
@@ -206,20 +206,59 @@ Built on **shadcn/ui** (Radix primitives + Tailwind), restyled with the tokens a
 
 Icons: Lucide, 16 px, 1.5 px stroke, `navy-400` by default, `cream-100` when active.
 
+### 7.1 Screen rules
+
+These rules fix copy and layout for the screens that carry the core numbers. Thresholds shown on any screen (HHI bands 0.15 / 0.25, major source 5%, five-year window) are AXIS defaults from config, and the UI says so where it names them.
+
+**Exposure view (HS6 page)**
+- Show the continuous HHI next to the band, always: `HHI 0.31 · High`. The band alone hides how close a product is to a cut-off.
+- The trend row or tooltip shows both endpoint shares with the change: `41.0% (2020) → 54.2% (2024), +13.2 pp`. A missing start year shows "Not available", never 0.
+- Tonnes are shown only when quantity coverage is 90% or more. Below that, hide the tonnes column and show `Weight reported for 72% of value`.
+- A **Recent months** strip sits below the annual view: India's monthly import value from named partners (UN Comtrade), the World total, coverage % (named partners ÷ World) and the release date. It is labelled "Recent months, not part of shares". Shares and HHI never use these months.
+
+**Alerts and event match**
+- Title pattern: `Potential exposure: Indonesia export ban, HS 151110`. Never "impact", "loss" or "X% of imports stopped".
+- The figure is the share of India's import spending from the affected countries: `Affected countries supplied 54.2% of India's import spending on HS 151110 (data year 2024)`.
+- Show the excluded share below the major-source threshold as one figure: `Minor sources not counted: 1.8%`. Unknown coverage shows "Unknown", never 0.
+- Use HS6 codes in examples and copy (HS 151110), not HS4 (HS 1511).
+
+**Scenario simulator**
+- Header label: "Conditional estimate". No probabilities anywhere on the page.
+- Controls: affected country, cut (0–100%, step 5), duration (1–12 months) and **replacement assumption** with three editable values: optimistic 75%, central 50%, pessimistic 25% (defaults from config).
+- An assumptions line sits under the result: `Assumes uniform monthly imports and unchanged prices.`
+- USD is primary. Tonnes follow the 90% quantity-coverage rule above.
+
+**Fallback table**
+- Columns: country, export value (USD, latest data year), already supplies India (current share), distance (approx., km), status, sources.
+- Status values: `Confirmed restriction`, `Other active hazard`, `No matching event`, `Unknown (feed failed or stale)`. Unknown uses the `warning` colour and never ranks a country higher.
+- Blocked candidates are set aside in a collapsed "Set aside" group below the ranked rows, with the reason.
+- Every table keeps the caveat "Historical exports, not confirmed spare capacity." Pharma and chip HS6 rows add: "Same HS6 does not mean a qualified or compatible substitute."
+
+**Replay case pages**
+- A badge under the title: `Retrospective, built from data available today`. No lead-time or "early warning" claims.
+- The timeline marks announced, narrowed or widened, effective and lifted dates as separate ticks (Indonesia 2022: announced 22 Apr, narrowed 26 Apr, widened 27 Apr, effective 28 Apr, lift announced 19 May, lifted 23 May).
+- The Red Sea 2023–24 case gets a **coverage boundary** panel: what AXIS would not have flagged and why (country-share matching cannot see route disruptions).
+
+**Methods & Data page**
+- Static caveats, always shown: indirect dependencies and shipping routes are not modelled (unknown); pharma HS6 lines are broad chemical classes and chip HS6 lines don't capture node or compatibility; Taiwan is reported as "Other Asia, nes" (490).
+- States that thresholds are AXIS scanning defaults, not calibrated standards.
+
 ---
 
 ## 8. Charts (ECharts)
 
 - Shared ECharts theme generated from these tokens: transparent background, `navy-400` axes and labels at 11 px, gridlines `line`, tooltips `navy-900` with `line-strong` border and tabular numbers.
 - No 3D, no pie charts beyond 4 slices (prefer a sorted bar), no dual y-axes.
-- Every chart has a title stating the finding ("Indonesia supplies 54% of palm oil imports"), axis units and a source line.
+- Every chart has a title stating the finding ("Indonesia supplies 54% of India's import spending on HS 151110"), axis units and a source line with the data year.
 - Animations: initial draw 300 ms, updates 200 ms; disabled under reduced motion.
 
 ---
 
 ## 9. Data states and trust signals
 
-- **Freshness indicator** in the top bar: `● Events 12 min ago · Trade data 2024`. Turns amber if events are older than 12 h, red if older than 24 h.
+- **Freshness indicator** in the top bar: `● Events 12 min ago · Trade data year 2024 (BACI V202601)`. The trade data year is read from the loaded release. Turns amber if events are older than 12 h, red if older than 24 h.
+- **Data year:** every trade figure names its data year and release; recent Comtrade months name their release date and stay apart from shares.
+- **Unknown coverage / feed failed:** when a feed fails or is stale, affected statuses read "Unknown" in `warning` with the feed name and last good time. Unknown is never shown as 0 or as "no events".
 - **Confidence** shown as High / Medium / Low text, never as a fake-precise percentage.
 - **Inferred vs observed:** observed values solid; inferred or estimated values in italics with an `Estimated` tag and a tooltip explaining the assumption.
 - **Loading:** skeletons, never full-page spinners. **Errors:** say what failed and what still works ("GDELT feed unavailable. Disaster feeds are current.").
@@ -229,7 +268,8 @@ Icons: Lucide, 16 px, 1.5 px stroke, `navy-400` by default, `cream-100` when act
 ## 10. Writing style
 
 - Labels are nouns, buttons are verbs, headings state findings.
-- Prefer exact numbers with units over adjectives: "38.4% of HS 1511 imports" not "high exposure".
+- Prefer exact numbers with units over adjectives: "38.4% of India's import spending on HS 151110" not "high exposure".
+- Alerts are "potential exposure" and scenarios are "conditional estimates". A share is the share of import spending from a country, never "X% of imports stopped".
 - Always state the caveat where it matters: "Historical exports, not confirmed spare capacity."
 
 ---
@@ -289,11 +329,11 @@ h2[id], h3[id] { scroll-margin-top: 64px; }
 
 ## 13. Review checklist (before merging any screen)
 
-- [ ] Every number has a source and as-of date.
+- [ ] Every number has a source and a data year/release or as-of date.
 - [ ] Only palette and semantic tokens used, no raw hex in components.
 - [ ] Numbers are tabular and right-aligned in tables.
 - [ ] Animations use only transform/opacity and respect reduced motion.
 - [ ] Nav indicator slides; route change keeps the shell and map mounted.
 - [ ] Keyboard: reachable, visible focus, `Esc` closes panels.
 - [ ] Contrast checked for any new colour pairing.
-- [ ] Empty, loading and error states designed.
+- [ ] Empty, loading, error, unknown-coverage and data-year states designed.
