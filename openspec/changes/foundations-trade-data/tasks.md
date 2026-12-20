@@ -29,7 +29,7 @@
 
 ## 5. CI and docs
 
-- [ ] 5.1 Add `.github/workflows/ci.yml` that runs `ruff check`, `pytest` and `axis-pipeline build --sample` on Python 3.12 with uv caching, for pushes and PRs; verify the workflow passes on the branch
+- [x] 5.1 Add `.github/workflows/ci.yml` that runs `ruff check`, `pytest` and `axis-pipeline build --sample` on Python 3.12 with uv caching, for pushes and PRs; verify the workflow passes on the branch
 - [x] 5.2 Write the README "Local setup" section (install uv, `uv sync`, run the sample build, where live keys go, how to add a watched code); verify by following it from a fresh clone
 - [ ] 5.3 With the user's Comtrade key, run one live BACI and Comtrade ingest locally and compare the file headers and units to the fixtures; record the BACI release id in config; verify no rejects come from format mismatches
 
