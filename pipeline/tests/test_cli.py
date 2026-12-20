@@ -1,10 +1,12 @@
 import httpx
 import respx
 from axis_pipeline.cli import main
+from axis_pipeline.config import load_sources
 from axis_pipeline.ingest.bronze import read_manifest
 from axis_pipeline.ingest.samples import baci_zip_bytes
 
-BACI_URL = "https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202501.zip"
+# The default ingest fetches whichever release config/sources.yaml names.
+BACI_URL = load_sources().baci_url(load_sources().baci_release)
 
 
 @respx.mock

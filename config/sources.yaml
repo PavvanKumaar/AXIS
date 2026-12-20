@@ -3,12 +3,13 @@ india_code: "699"   # numeric code India uses in BACI and UN Comtrade
 
 baci:
   hs_revision: HS17
-  # Checked at the first live download (task 5.3); only this value changes if it differs.
-  current_release: V202501
+  # Confirmed at the first live download (task 5.3): V202601 covers 2017-2024.
+  current_release: V202601
   url_template: https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_{release}.zip
   # Release id -> date CEPII published it (used as published_at). Approximate to the month.
   releases:
     V202501: "2025-01-15"
+    V202601: "2026-01-22"   # release date in the zip Readme.txt
 
 comtrade:
   data_url: https://comtradeapi.un.org/data/v1/get/C/M/HS

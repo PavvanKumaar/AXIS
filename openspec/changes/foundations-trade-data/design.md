@@ -89,6 +89,17 @@ These were found after the build. Facts from the samples are correct; the defect
 - Comtrade World (partner 0) totals survive only as text in rejects, with no table for reconciliation (phase 2 adds `fact_trade_reported_total`).
 - Null quantities are summed silently: nothing flags weight coverage (phase 2 adds `quantity_coverage`).
 
+## First live run (task 5.3, 20 December 2026)
+
+One live ingest and build into `data/lake/live`, with no format-mismatch rejects.
+
+- **BACI**: release V202601 (`BACI_HS17_V202601.zip`, 795 MB, Readme release date 2026-01-22), year files 2017–2024, headers `t,i,j,k,v,q`, country and product file headers identical to the fixtures, units thousand USD and tonnes. HS codes come already zero-padded. `config/sources.yaml` now names V202601.
+- **Comtrade**: 10 months landed (2025-11 to 2026-08); 2026-09 and 2026-10 had no release yet and were skipped as designed. Every row has reporter 699 (India), `classificationCode` `H6` (HS2022, as requested through the identity map), partner2 0, customs `C00` and transport mode 0, and all 12 watched codes came back. Live rows carry flags the fixtures lack (`isReported`, `isNetWgtEstimated`, `isQtyEstimated`, `isAggregate`); 727 of 2,597 rows have an estimated net weight.
+- **Silver**: 237 countries, 12 commodities, 6,095 `fact_trade` rows (BACI 3,619 for 2017–2024, $212.0bn; Comtrade 2,476, $51.84bn) and 268,644 `fact_export_supply` rows, built in about 6 s.
+- **Rejects (122)**: the 120 Comtrade World totals (expected, kept in phase 2's `fact_trade_reported_total`), BACI aggregate 697 "Europe EFTA, nes", and one Comtrade row from partner 581 (US Minor Outlying Islands, not in the BACI country list) worth $240.
+- **Weights**: 412 of 3,619 BACI rows and 1,162 of 2,476 Comtrade rows have no quantity. That supports phase 2's `quantity_coverage`.
+- **Quota**: 22 Comtrade calls, far below the free 500-a-day limit.
+
 ## Open Questions
 
-- The current BACI release is V202601 (HS17, 2017–2024); `config/sources.yaml` still says V202501. Task 5.3 confirms the release on the CEPII site and updates the config value. It changes only configuration, not the design.
+- BACI code 490 ("Other Asia, nes", ISO3 `S19` in the live file) is Taiwan in practice. The live build keeps it as `S19` with no centroid, holding $20.71bn of India imports across 117 rows, mostly chips. The samples used `TWN`, and `config/countries.csv` has a `TWN` row that the live data never joins. Decide before any Taiwan alert or map (phase 5/6): map 490 → `TWN` in config, or keep `S19` and label it "Other Asia, nes (Taiwan)".

@@ -31,12 +31,13 @@
 
 - [x] 5.1 Add `.github/workflows/ci.yml` that runs `ruff check`, `pytest` and `axis-pipeline build --sample` on Python 3.12 with uv caching, for pushes and PRs; verify the workflow passes on the branch
 - [x] 5.2 Write the README "Local setup" section (install uv, `uv sync`, run the sample build, where live keys go, how to add a watched code); verify by following it from a fresh clone
-- [ ] 5.3 With the user's Comtrade key, run one live BACI and Comtrade ingest locally and compare the file headers and units to the fixtures; record the BACI release id in config; verify no rejects come from format mismatches. Checks:
+- [x] 5.3 With the user's Comtrade key, run one live BACI and Comtrade ingest locally and compare the file headers and units to the fixtures; record the BACI release id in config; verify no rejects come from format mismatches. Checks:
   - Confirm the latest BACI release on the CEPII site (expected V202601, HS17 2017–2024), its zip and year-file names (`BACI_HS17_V202601.zip`, `BACI_HS17_Y{year}_V202601.csv`) and the CSV headers; set the release and release date in `config/sources.yaml`
   - Check India's reporter code 699 against the Comtrade reporter reference
   - In live Comtrade responses, confirm `classificationCode` matches the requested HS edition, the value and weight units, and the partner detail (named partners plus partner 0 World)
   - Check rejects by value (USD) as well as by count
   - Stay within the free key's 500 calls/day quota (up to 100,000 records per call)
+  - Done 20 December 2026; results in design.md "First live run"
 
 ## Workflow follow-up
 
