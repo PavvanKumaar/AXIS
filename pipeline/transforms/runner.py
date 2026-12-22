@@ -32,13 +32,16 @@ TRADE_SCHEMA = """
 class BuildResult:
     rows: dict[str, int] = field(default_factory=dict)
     rejects: Counter = field(default_factory=Counter)  # (target, reason) -> count
+    rejects_value: Counter = field(default_factory=Counter)  # (target, reason) -> USD
     rejects_by_run: Counter = field(default_factory=Counter)  # run_id -> count
 
     def report(self) -> str:
         lines = ["silver tables:"]
-        lines += [f"  {table:<20} {count:>8} rows" for table, count in self.rows.items()]
-        lines.append(f"rejects: {sum(self.rejects.values())}")
-        lines += [f"  {t:<20} {r:<24} {n:>6}" for (t, r), n in sorted(self.rejects.items())]
+        lines += [f"  {table:<26} {count:>8} rows" for table, count in self.rows.items()]
+        lines.append(f"rejects: {sum(self.rejects.values())} "
+                     f"(value {sum(self.rejects_value.values()):,.2f} USD)")
+        lines += [f"  {t:<20} {r:<24} {n:>6}  {self.rejects_value[(t, r)]:>18,.2f} USD"
+                  for (t, r), n in sorted(self.rejects.items())]
         lines += [f"  run {run}: {n} rejected" for run, n in sorted(self.rejects_by_run.items())]
         return "\n".join(lines)
 
@@ -90,34 +93,64 @@ def build_silver(lake: Path) -> BuildResult:
     result.rows["dim_commodity"] = _write(
         con, "SELECT * FROM dim_commodity", silver_path(lake, "dim_commodity"))
     for table in TRADE_TABLES:
-        path = silver_path(lake, table)
-        con.execute(f"CREATE OR REPLACE TEMP TABLE trade_existing ({TRADE_SCHEMA})")
-        if path.exists():
-            con.execute(f"INSERT INTO trade_existing SELECT * FROM read_parquet('{path}')")
-        con.execute(
-            f"CREATE OR REPLACE TEMP VIEW trade_new AS "
-            f"SELECT * FROM trade_incoming WHERE target = '{table}'"
-        )
-        con.execute(f"CREATE OR REPLACE TEMP TABLE merged AS {sql('merge_trade')}")
-        result.rows[table] = _write(
-            con, "SELECT * FROM merged ORDER BY source, hs6, period, exporter_iso3, importer_iso3", path)
-    result.rows["rejects"] = _write(con, "SELECT * FROM rejects", silver_path(lake, "rejects"))
-    for target, reason, run_id, n in con.execute(
-        "SELECT target, reason, run_id, count(*) FROM rejects GROUP BY 1, 2, 3"
+        result.rows[f"{table}_version"], result.rows[table] = _build_trade(con, lake, table)
+    result.rows["fact_trade_reported_total"] = _write(
+        con, f"SELECT * FROM ({sql('reported_total')}) t ORDER BY hs6, period",
+        silver_path(lake, "fact_trade_reported_total"))
+    result.rows["rejects"] = _write(
+        con, "SELECT * FROM rejects ORDER BY source, target, reason, record", silver_path(lake, "rejects"))
+    for target, reason, run_id, n, value in con.execute(
+        "SELECT target, reason, run_id, count(*), coalesce(sum(value_usd), 0) FROM rejects GROUP BY 1, 2, 3"
     ).fetchall():
         result.rejects[(target, reason)] += n
+        result.rejects_value[(target, reason)] += value
         result.rejects_by_run[run_id] += n
     return result
+
+
+TRADE_ORDER = "ORDER BY source, hs6, period, exporter_iso3, importer_iso3"
+
+
+def _build_trade(con, lake: Path, table: str) -> tuple[int, int]:
+    """Append new versions to <table>_version, then rebuild <table> as the current view."""
+    versions = silver_path(lake, f"{table}_version")
+    con.execute(f"CREATE OR REPLACE TEMP TABLE trade_existing ({TRADE_SCHEMA})")
+    if versions.exists():
+        con.execute(f"INSERT INTO trade_existing SELECT * FROM read_parquet('{versions}')")
+    con.execute(
+        f"CREATE OR REPLACE TEMP TABLE trade_new AS SELECT * FROM trade_incoming WHERE target = '{table}'")
+    con.execute(f"CREATE OR REPLACE TEMP TABLE trade_versions AS "
+                f"SELECT * FROM trade_existing UNION ALL SELECT * FROM ({sql('trade_version_new')}) n")
+    n_versions = _write(con, f"SELECT * FROM trade_versions {TRADE_ORDER}, ingested_at, run_id", versions)
+    n_current = _write(con, f"SELECT * FROM ({sql('trade_current')}) c {TRADE_ORDER}",
+                       silver_path(lake, table))
+    return n_versions, n_current
 
 
 def read_table(lake: Path, table: str) -> pa.Table:
     return duckdb.sql(f"SELECT * FROM read_parquet('{silver_path(lake, table)}')").to_arrow_table()
 
 
+AS_OF_COLUMNS = ("source, exporter_iso3, importer_iso3, hs6, period, granularity, period_start, "
+                 "value_usd, quantity_t, release, published_at, ingested_at, run_id")
+
+
 def fact_trade_as_of(lake: Path, as_of: date) -> pa.Table:
-    """Trade facts as AXIS knew them at the end of `as_of` (point-in-time replay)."""
+    """Trade facts as AXIS knew them at the end of `as_of` (point-in-time replay).
+
+    Versions received or published after the cutoff are dropped first, then the latest
+    remaining version per flow is taken, so a later revision never replaces the value
+    AXIS actually had at the cutoff.
+    """
+    path = silver_path(lake, "fact_trade_version")
     return duckdb.sql(
-        f"SELECT * FROM read_parquet('{silver_path(lake, 'fact_trade')}') "
-        "WHERE CAST(ingested_at AS DATE) <= CAST($as_of AS DATE)",
+        f"SELECT {AS_OF_COLUMNS} FROM ("
+        f"  SELECT v.*, ROW_NUMBER() OVER ("
+        "    PARTITION BY source, exporter_iso3, importer_iso3, hs6, period"
+        "    ORDER BY published_at DESC, run_id DESC) AS rn"
+        f"  FROM read_parquet('{path}') v"
+        "  WHERE CAST(ingested_at AS DATE) <= CAST($as_of AS DATE)"
+        "    AND CAST(published_at AS DATE) <= CAST($as_of AS DATE)"
+        ") WHERE rn = 1 ORDER BY source, hs6, period, exporter_iso3, importer_iso3",
         params={"as_of": as_of.isoformat()},
     ).to_arrow_table()

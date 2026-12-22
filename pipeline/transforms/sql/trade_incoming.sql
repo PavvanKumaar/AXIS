@@ -9,6 +9,7 @@ SELECT
     release, published_at, run_id, fetched_at
 FROM trade_typed
 WHERE reject_reason IS NULL
+  AND NOT is_reported_total
   AND (importer_iso3 = 'IND' OR source = 'baci')
 GROUP BY source, exporter_iso3, importer_iso3, hs6, period, granularity, period_start,
          release, published_at, run_id, fetched_at

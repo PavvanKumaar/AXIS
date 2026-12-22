@@ -51,6 +51,8 @@ Example (the spec scenario): a key first lands on 1 February with value A; a rev
 
 Within one release, the newest landed copy is authoritative. When a newer copy of the same release omits a key, the current view drops it instead of carrying the old row over (the older version rows stay in `fact_trade_version`). The current view therefore takes, per source and release, only keys present in that release's newest landed copy. Rejects are de-duplicated by (source, record, reason), so landing the same file twice does not double the reject report.
 
+`fact_export_supply` (other BACI flows of watched codes, used for fallback ranking) goes through the same two SQL files with its own `fact_export_supply_version`, so both trade tables keep one code path and an honest `ingested_at`. The as-of query works at version level: it does not re-apply the newest-copy rule as of the cutoff, so a flow dropped by a newer copy before the cutoff still shows its last version. Dropped flows are rare (a release re-landed with fewer rows) and the current view handles them.
+
 *Alternative:* Delta time travel. Rejected: VACUUM limits how far back it reaches, this job writes in overwrite mode, it records when the table changed rather than when AXIS received each version, and DuckDB has no equivalent, so the parity test could not cover it. The version table is small (watched codes only).
 
 ### 5. Ingest validation and the Comtrade revision skip

@@ -25,7 +25,7 @@ What the rows cover:
 
 ## `comtrade/`: two recorded UN Comtrade responses
 
-- `IND_M_202305.json` and `IND_M_202306.json`: `GET /data/v1/get/C/M/HS` for reporter 699, flow M, the watched codes. Each holds `primaryValue` in USD, `netWgt` in kg and HS2022 (`H6`) codes. Each includes one `World` (partner 0) row, which is rejected as `aggregate_partner`, and one row with a null `netWgt`.
+- `IND_M_202305.json` and `IND_M_202306.json`: `GET /data/v1/get/C/M/HS` for reporter 699, flow M, the watched codes. Each holds `primaryValue` in USD, `netWgt` in kg and HS2022 (`H6`) codes. Each includes one `World` (partner 0) row, which goes to `fact_trade_reported_total` (India's reported total, not a source country), and one row with a null `netWgt`.
 - `availability_IND_M_{period}.json`: `GET /data/v1/getDa/C/M/HS`. Its `lastReleased` becomes `published_at`.
 
 ## Hand check: HS 151110, importer IND, source `baci`, year 2023

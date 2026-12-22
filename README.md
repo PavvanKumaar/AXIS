@@ -30,8 +30,8 @@ Work is planned phase by phase as OpenSpec changes in `openspec/changes/`.
    uv run axis-pipeline build --sample
    ```
    The build lands the sample files in `data/lake/sample/bronze/` and writes the silver tables
-   (`dim_country`, `dim_commodity`, `fact_trade`, `fact_export_supply`, `rejects`) as Parquet
-   under `data/lake/sample/silver/`. It prints the row count of each table and the rejects by reason.
+   (`dim_country`, `dim_commodity`, `fact_trade` and `fact_export_supply` with their version histories, `fact_trade_reported_total`, `rejects`) as Parquet
+   under `data/lake/sample/silver/`. It prints the row count of each table and the rejects by reason, with their value in USD.
    `data/lake/` is gitignored.
 4. To inspect a table:
    ```bash
