@@ -14,7 +14,7 @@
 
 ## 2. Silver history, ingest hardening and gold exposure on DuckDB
 
-- [ ] 2.1 Move the shared staging (manifest reading, BACI extract, Comtrade parsing, reference tables, `ref_metrics`) from `transforms/runner.py` into `transforms/staging.py`, which returns Arrow tables; verify all Phase 1 tests still pass unchanged
+- [x] 2.1 Move the shared staging (manifest reading, BACI extract, Comtrade parsing, reference tables, `ref_metrics`) from `transforms/runner.py` into `transforms/staging.py`, which returns Arrow tables; verify all Phase 1 tests still pass unchanged
 - [ ] 2.2 Replace `merge_trade.sql` with an append to `fact_trade_version` (new version only when release, `published_at`, value or quantity differs; each version keeps its own `ingested_at`) and a `fact_trade` current view that keeps only keys present in the newest landed copy of each release; verify tests: revision adds a version, identical re-run adds nothing, a key dropped from a newer copy of the same release leaves `fact_trade` but stays in `fact_trade_version`
 - [ ] 2.3 Rewrite `fact_trade_as_of` to filter versions by `ingested_at <= cutoff` and `published_at <= cutoff` before taking the latest per key; verify the Feb/Mar/Apr test on the Indonesia→India 151110 2023-05 row (original 459,524,577.59 landed 1 Feb, revision 12,345 published 1 Mar and landed 1 Apr): 15 Feb and 15 Mar return the original, 2 Apr returns the revision. It replaces the Phase 1 key-only as-of test
 - [ ] 2.4 Route Comtrade World (partner 0) rows to `fact_trade_reported_total` instead of rejects; verify the May 2023 sample gives one 151110 total of 690,138,425.86 USD and no reject for it, while other aggregate partners are still rejected as `aggregate_partner`
