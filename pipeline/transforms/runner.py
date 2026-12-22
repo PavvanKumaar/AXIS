@@ -15,7 +15,9 @@ from pathlib import Path
 
 import duckdb
 import pyarrow as pa
-from axis_pipeline.transforms.staging import Staging, stage, ts
+from axis_pipeline.config import CommodityConfig, load_commodities, load_metrics
+from axis_pipeline.metrics.exposure import Thresholds
+from axis_pipeline.transforms.staging import Staging, metrics_table, references, stage, ts
 
 _ts = ts  # kept for callers of the Phase 1 name
 
@@ -34,10 +36,17 @@ class BuildResult:
     rejects: Counter = field(default_factory=Counter)  # (target, reason) -> count
     rejects_value: Counter = field(default_factory=Counter)  # (target, reason) -> USD
     rejects_by_run: Counter = field(default_factory=Counter)  # run_id -> count
+    gold_rows: dict[str, int] = field(default_factory=dict)
+    zero_totals: list[tuple[str, int]] = field(default_factory=list)  # (hs6, year) with a zero total
 
     def report(self) -> str:
         lines = ["silver tables:"]
         lines += [f"  {table:<26} {count:>8} rows" for table, count in self.rows.items()]
+        if self.gold_rows:
+            lines.append("gold tables:")
+            lines += [f"  {table:<26} {count:>8} rows" for table, count in self.gold_rows.items()]
+            lines += [f"  zero_total: HS {hs6} {year} has rows but no value; no shares published"
+                      for hs6, year in self.zero_totals]
         lines.append(f"rejects: {sum(self.rejects.values())} "
                      f"(value {sum(self.rejects_value.values()):,.2f} USD)")
         lines += [f"  {t:<20} {r:<24} {n:>6}  {self.rejects_value[(t, r)]:>18,.2f} USD"
@@ -100,12 +109,45 @@ def build_silver(lake: Path) -> BuildResult:
     result.rows["rejects"] = _write(
         con, "SELECT * FROM rejects ORDER BY source, target, reason, record", silver_path(lake, "rejects"))
     for target, reason, run_id, n, value in con.execute(
-        "SELECT target, reason, run_id, count(*), coalesce(sum(value_usd), 0) FROM rejects GROUP BY 1, 2, 3"
+        "SELECT target, reason, run_id, count(*), coalesce(sum(abs(value_usd)), 0) "
+        "FROM rejects GROUP BY 1, 2, 3"
     ).fetchall():
         result.rejects[(target, reason)] += n
         result.rejects_value[(target, reason)] += value
         result.rejects_by_run[run_id] += n
+
+    con.execute(f"CREATE OR REPLACE TEMP VIEW gold_input AS SELECT * FROM read_parquet("
+                f"'{silver_path(lake, 'fact_trade')}')")
+    result.gold_rows["gold_exposure"] = _write(
+        con, f"SELECT * FROM ({sql('gold_exposure')}) g {GOLD_ORDER}", gold_path(lake, "gold_exposure"))
+    result.zero_totals = [tuple(r) for r in con.execute(
+        f"SELECT * FROM ({sql('gold_zero_totals')}) z ORDER BY hs6, year").fetchall()]
     return result
+
+
+GOLD_ORDER = "ORDER BY hs6, year, exporter_iso3"
+
+
+def gold_path(lake: Path, table: str) -> Path:
+    return Path(lake) / "gold" / table / "data.parquet"
+
+
+def gold_exposure(facts: pa.Table, thresholds: Thresholds | None = None,
+                  watched: CommodityConfig | None = None) -> pa.Table:
+    """Run gold_exposure.sql over any trade-fact table (current facts, as-of versions or test
+    fixtures). Thresholds and the watchlist default to config/."""
+    staging = references(watched or load_commodities(), load_metrics())
+    if thresholds is not None:
+        staging["ref_metrics"] = metrics_table(thresholds)
+    con = duckdb.connect()
+    _register(con, Staging(tables=staging))
+    con.register("gold_input", facts)
+    return con.sql(f"SELECT * FROM ({sql('gold_exposure')}) g {GOLD_ORDER}").to_arrow_table()
+
+
+def gold_exposure_as_of(lake: Path, as_of: date) -> pa.Table:
+    """gold_exposure as AXIS could have built it at the end of `as_of`."""
+    return gold_exposure(fact_trade_as_of(lake, as_of))
 
 
 TRADE_ORDER = "ORDER BY source, hs6, period, exporter_iso3, importer_iso3"

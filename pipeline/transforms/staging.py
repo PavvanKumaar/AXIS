@@ -33,6 +33,7 @@ from axis_pipeline.config import (
 )
 from axis_pipeline.ingest.baci import extract_baci
 from axis_pipeline.ingest.bronze import read_manifest
+from axis_pipeline.metrics.exposure import Thresholds
 
 COMTRADE_COLUMNS = ["period", "reporter_code", "partner_code", "cmd_code", "flow_code",
                     "primary_value", "net_wgt", "run_id", "release", "fetched_at", "published_at"]
@@ -65,9 +66,18 @@ def _with_run(table: pa.Table, **values: str) -> pa.Table:
     return table
 
 
+def metrics_table(t: Thresholds) -> pa.Table:
+    return pa.table({
+        "hhi_moderate": pa.array([t.hhi_moderate], pa.float64()),
+        "hhi_high": pa.array([t.hhi_high], pa.float64()),
+        "major_source_share": pa.array([t.major_source_share], pa.float64()),
+        "trend_window_years": pa.array([t.trend_window_years], pa.int32()),
+        "min_quantity_coverage": pa.array([t.min_quantity_coverage], pa.float64()),
+    })
+
+
 def references(watched: CommodityConfig, metrics: MetricsConfig) -> dict[str, pa.Table]:
     countries = load_countries()
-    t = metrics.thresholds()
     return {
         "ref_watched": strings(
             [{"hs6": c.hs6, "commodity_group": c.group, "label": c.label} for c in watched.codes],
@@ -81,13 +91,7 @@ def references(watched: CommodityConfig, metrics: MetricsConfig) -> dict[str, pa
         "ref_aggregates": pa.table({
             "code": pa.array([r["code"].strip() for r in load_aggregates()], pa.string())}),
         "ref_hs_map": strings(load_hs_map(), ["hs22", "hs17"]),
-        "ref_metrics": pa.table({
-            "hhi_moderate": pa.array([t.hhi_moderate], pa.float64()),
-            "hhi_high": pa.array([t.hhi_high], pa.float64()),
-            "major_source_share": pa.array([t.major_source_share], pa.float64()),
-            "trend_window_years": pa.array([t.trend_window_years], pa.int32()),
-            "min_quantity_coverage": pa.array([t.min_quantity_coverage], pa.float64()),
-        }),
+        "ref_metrics": metrics_table(metrics.thresholds()),
     }
 
 

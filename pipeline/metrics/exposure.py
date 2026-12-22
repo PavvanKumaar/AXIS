@@ -181,5 +181,6 @@ def exposure_rows(rows: Iterable[Row], thresholds: Thresholds = DEFAULTS) -> lis
             "share_change_pp": t.share_change_pp,
             "value_cagr": t.value_cagr,
             "years_available": t.years_available,
+            "tonnage_incomplete": tonnage_incomplete(coverage[(hs6, year)], thresholds),
         })
     return out
