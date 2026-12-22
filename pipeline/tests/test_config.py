@@ -55,7 +55,7 @@ def test_every_watched_code_has_a_concordance_entry():
 def test_every_sample_country_has_config_metadata():
     """Every country code used in the sample trade rows is in the country file and countries.csv."""
     baci = samples_dir() / "baci"
-    with open(baci / "country_codes_V202501.csv", newline="") as handle:
+    with open(baci / "country_codes_V202601.csv", newline="") as handle:
         code_to_iso3 = {r["country_code"]: r["country_iso3"] for r in csv.DictReader(handle)}
     used: set[str] = set()
     for path in baci.glob("BACI_HS17_Y*.csv"):

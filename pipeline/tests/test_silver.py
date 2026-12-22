@@ -60,7 +60,7 @@ def test_world_partner_is_rejected_as_aggregate(sample_lake):
 
 def test_bad_period_is_rejected(tmp_path, lake):
     directory = write_baci_dir(tmp_path / "b", [(2023, 360, 699, 151110, "1.0", "1.0")])
-    with open(directory / "BACI_HS17_Y2023_V202501.csv", "a") as handle:
+    with open(directory / "BACI_HS17_Y2023_V202601.csv", "a") as handle:
         handle.write("20x3,458,699,151110,1.0,1.0\r\n")
     land_baci(lake, directory)
     result = build_silver(lake)

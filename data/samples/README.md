@@ -9,9 +9,9 @@ are the same ones a live run uses. Task 5.3 checks them against a real download.
 
 | File | Real counterpart | Columns |
 | --- | --- | --- |
-| `BACI_HS17_Y{2020..2024}_V202501.csv` | one file per year inside `BACI_HS17_V202501.zip` | `t` year, `i` exporter, `j` importer, `k` HS6, `v` value in **thousand USD**, `q` quantity in **tonnes** (`NA` when missing) |
-| `country_codes_V202501.csv` | the release's country file | `country_code, country_name, country_iso2, country_iso3` |
-| `product_codes_HS17_V202501.csv` | the release's product file | `code, description` |
+| `BACI_HS17_Y{2020..2024}_V202601.csv` | one file per year inside `BACI_HS17_V202601.zip` | `t` year, `i` exporter, `j` importer, `k` HS6, `v` value in **thousand USD**, `q` quantity in **tonnes** (`NA` when missing) |
+| `country_codes_V202601.csv` | the release's country file | `country_code, country_name, country_iso2, country_iso3` |
+| `product_codes_HS17_V202601.csv` | the release's product file | `code, description` |
 
 In sample mode the pipeline zips these files the way the release does (with fixed timestamps,
 so the checksum is stable) and lands the zip in bronze.
@@ -30,7 +30,7 @@ What the rows cover:
 
 ## Hand check: HS 151110, importer IND, source `baci`, year 2023
 
-From `baci/BACI_HS17_Y2023_V202501.csv`, rows with `j = 699` and `k = 151110`:
+From `baci/BACI_HS17_Y2023_V202601.csv`, rows with `j = 699` and `k = 151110`:
 
 | Exporter | `v` (thousand USD) | Kept? |
 | --- | ---: | --- |

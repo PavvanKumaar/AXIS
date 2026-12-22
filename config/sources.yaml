@@ -8,7 +8,6 @@ baci:
   url_template: https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_{release}.zip
   # Release id -> date CEPII published it (used as published_at). Approximate to the month.
   releases:
-    V202501: "2025-01-15"
     V202601: "2026-01-22"   # release date in the zip Readme.txt
 
 comtrade:

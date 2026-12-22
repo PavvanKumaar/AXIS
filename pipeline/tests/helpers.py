@@ -33,7 +33,7 @@ def _write_csv(path: Path, header: list[str], rows: list[tuple]) -> None:
 
 
 def write_baci_dir(directory: Path, trade: list[tuple], countries=None, products=None,
-                   release: str = "V202501") -> Path:
+                   release: str = "V202601") -> Path:
     """A tiny BACI release laid out like the real one; code files default to the samples'."""
     directory.mkdir(parents=True, exist_ok=True)
     by_year: dict[str, list[tuple]] = {}
@@ -47,13 +47,13 @@ def write_baci_dir(directory: Path, trade: list[tuple], countries=None, products
         (f"product_codes_HS17_{release}.csv", products, PRODUCT_HEADER),
     ):
         if rows is None:
-            shutil.copy(sample / name.replace(release, "V202501"), directory / name)
+            shutil.copy(sample / name.replace(release, "V202601"), directory / name)
         else:
             _write_csv(directory / name, header, rows)
     return directory
 
 
-def land_baci(lake: Path, directory: Path, release: str = "V202501",
+def land_baci(lake: Path, directory: Path, release: str = "V202601",
               now: datetime | None = None) -> LandedFile:
     return BronzeWriter(lake, now=now).land(
         "baci", zip_name(release), baci_zip_bytes(directory),

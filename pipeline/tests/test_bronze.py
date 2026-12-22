@@ -8,9 +8,9 @@ from helpers import at
 def test_landed_file_is_unchanged_and_checksummed(lake):
     payload = b"t,i,j,k,v,q\n2023,360,699,151110,1.0,2.0\n"
     writer = BronzeWriter(lake, run_id="r1", now=at("2025-02-01T06:00:00"))
-    landed = writer.land("baci", "BACI_HS17_V202501.zip", payload, kind="release_zip",
-                         release="V202501", url="https://example/x.zip")
-    assert landed.path == lake / "bronze/source=baci/date=2025-02-01/run_id=r1/BACI_HS17_V202501.zip"
+    landed = writer.land("baci", "BACI_HS17_V202601.zip", payload, kind="release_zip",
+                         release="V202601", url="https://example/x.zip")
+    assert landed.path == lake / "bronze/source=baci/date=2025-02-01/run_id=r1/BACI_HS17_V202601.zip"
     assert landed.path.read_bytes() == payload
     assert landed.sha256 == hashlib.sha256(payload).hexdigest()
 

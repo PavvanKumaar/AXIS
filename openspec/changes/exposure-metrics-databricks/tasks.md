@@ -2,8 +2,8 @@
 
 ## 0. Before starting
 
-- [ ] 0.1 Confirm `foundations-trade-data` is archived (its task 5.3 done) so `openspec/specs/trade-facts` and `openspec/specs/trade-data-ingestion` exist; verify `openspec list --specs` lists both and `openspec validate exposure-metrics-databricks --strict` shows no "target spec does not exist" notes
-- [ ] 0.2 Check that `config/sources.yaml` is on BACI V202601 with release date 2026-01-15 (Phase 1 task 5.3 makes that switch; if it has not, finish 5.3 first rather than editing the config here) and rename the sample fixtures to `BACI_HS17_Y{2020..2024}_V202601.csv`, `country_codes_V202601.csv` and `product_codes_HS17_V202601.csv`, updating `SAMPLE_RELEASE` in `pipeline/ingest/samples.py`, `data/samples/README.md` and every test reference; verify `grep -r V202501` finds nothing outside history and all Phase 1 tests pass
+- [x] 0.1 Confirm `foundations-trade-data` is archived (its task 5.3 done) so `openspec/specs/trade-facts` and `openspec/specs/trade-data-ingestion` exist; verify `openspec list --specs` lists both and `openspec validate exposure-metrics-databricks --strict` shows no "target spec does not exist" notes
+- [x] 0.2 Check that `config/sources.yaml` is on BACI V202601 with release date 2026-01-22 (the date in the release Readme) (Phase 1 task 5.3 makes that switch; if it has not, finish 5.3 first rather than editing the config here) and rename the sample fixtures to `BACI_HS17_Y{2020..2024}_V202601.csv`, `country_codes_V202601.csv` and `product_codes_HS17_V202601.csv`, updating `SAMPLE_RELEASE` in `pipeline/ingest/samples.py`, `data/samples/README.md` and every test reference; verify `grep -r V202501` finds nothing outside history and all Phase 1 tests pass
 
 ## 1. Metric definitions
 

@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 from axis_pipeline.paths import samples_dir
 
-SAMPLE_RELEASE = "V202501"
+SAMPLE_RELEASE = "V202601"
 SAMPLE_PERIODS = ["2023-05", "2023-06"]
 SAMPLE_API_KEY = "sample-key"  # not a real key; the sample transport ignores it
 FIXED_ZIP_TIME = (2025, 1, 15, 0, 0, 0)

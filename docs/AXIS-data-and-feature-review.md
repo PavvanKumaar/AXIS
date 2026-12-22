@@ -141,7 +141,7 @@ For the **synthetic** 2023 Indonesian palm flow, a 50% cut for three months give
 | Silver | 19 countries, 12 products, 190 India trade rows, 15 other-destination export rows, four rejects. Three accepted India rows lack weight. Afghanistan lacks centroid data. |
 | Rejects | One negative BACI value, one unknown BACI exporter and the two Comtrade aggregates. Reprocessing a newly landed copy can add rejection records by run even when fact counts stay stable. |
 
-**Synthetic 2023 BACI examples.** Recompute from each year's [raw fixture](../data/samples/baci/BACI_HS17_Y2023_V202501.csv) using only valid India-bound rows. Shares below are rounded for display. HHI uses unrounded fractions.
+**Synthetic 2023 BACI examples.** Recompute from each year's [raw fixture](../data/samples/baci/BACI_HS17_Y2023_V202601.csv) using only valid India-bound rows. Shares below are rounded for display. HHI uses unrounded fractions.
 
 | HS6 | Accepted USD total | Supplier shares by value | HHI |
 |---|---:|---|---:|
