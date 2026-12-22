@@ -33,6 +33,12 @@ Work is planned phase by phase as OpenSpec changes in `openspec/changes/`.
    (`dim_country`, `dim_commodity`, `fact_trade` and `fact_export_supply` with their version histories, `fact_trade_reported_total`, `rejects`) as Parquet
    under `data/lake/sample/silver/`, and `gold_exposure` (import share, HHI, trend and weight coverage per HS6, source country and year) under `data/lake/sample/gold/`. It prints the row count of each table and the rejects by reason, with their value in USD.
    `data/lake/` is gitignored.
+
+   `uv run pytest` also runs the Spark parity tests (`-m spark`, about a minute), which build
+   the samples with local PySpark and require every table to match the DuckDB build. Spark 4
+   needs Java 17 or 21; without one they skip with a message. On macOS:
+   `brew install openjdk@17` (found automatically), or set `AXIS_SPARK_JAVA_HOME`. Use
+   `uv run pytest -m "not spark"` for the fast run. CI runs them in the `parity` job.
 4. To inspect a table:
    ```bash
    uv run python -c "import duckdb; print(duckdb.sql(\"from '../data/lake/sample/silver/fact_trade/data.parquet' limit 10\"))"

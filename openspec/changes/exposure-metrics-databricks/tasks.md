@@ -28,10 +28,10 @@
 
 ## 3. Spark runner and parity
 
-- [ ] 3.1 Add `pyspark` (pinned per design §8) as a dev dependency and a `spark` pytest marker that skips when no supported Java is available; verify the skip message locally
-- [ ] 3.2 Implement `transforms/spark_runner.py` that registers the staging tables in Spark, runs the same SQL files through `spark.sql`, appends new rows to `fact_trade_version` and overwrites the derived tables, writing Parquet locally or Delta tables (`--catalog`); verify it builds the samples on local Spark
-- [ ] 3.3 Write the parity test that compares every silver and gold table from both runners (including `fact_trade_version` and `fact_trade_reported_total`), sorted, within 1e-9, reporting the table and first differing row; verify it passes, and fails on a deliberately broken copy of one SQL file
-- [ ] 3.4 Verify the Spark runner is idempotent: a second build with no new files keeps every table's rows and each version's `ingested_at`, and a build after a revised file appends a version without changing the earlier one
+- [x] 3.1 Add `pyspark` (pinned per design §8) as a dev dependency and a `spark` pytest marker that skips when no supported Java is available; verify the skip message locally
+- [x] 3.2 Implement `transforms/spark_runner.py` that registers the staging tables in Spark, runs the same SQL files through `spark.sql`, appends new rows to `fact_trade_version` and overwrites the derived tables, writing Parquet locally or Delta tables (`--catalog`); verify it builds the samples on local Spark
+- [x] 3.3 Write the parity test that compares every silver and gold table from both runners (including `fact_trade_version` and `fact_trade_reported_total`), sorted, within 1e-9, reporting the table and first differing row; verify it passes, and fails on a deliberately broken copy of one SQL file
+- [x] 3.4 Verify the Spark runner is idempotent: a second build with no new files keeps every table's rows and each version's `ingested_at`, and a build after a revised file appends a version without changing the earlier one
 - [ ] 3.5 Add a `parity` job to `ci.yml` (Java 17 via setup-java, `pytest -m spark`); verify it passes on the branch
 
 ## 4. Databricks job

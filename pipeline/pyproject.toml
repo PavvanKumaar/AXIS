@@ -18,6 +18,7 @@ axis-pipeline = "axis_pipeline.cli:main"
 
 [dependency-groups]
 dev = [
+    "pyspark>=4.2,<4.3",
     "pytest>=8",
     "pytest-socket>=0.7",
     "respx>=0.21",
@@ -48,6 +49,9 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 # Every test runs with networking blocked: HTTP is mocked with respx or sample transports.
 addopts = "--disable-socket --allow-unix-socket"
+markers = [
+    "spark: builds with local PySpark (needs Java 17 or 21; skipped otherwise). CI runs them in the parity job.",
+]
 
 [tool.ruff]
 line-length = 110
