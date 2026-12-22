@@ -18,6 +18,7 @@ from pathlib import Path
 import duckdb
 import httpx
 import pyarrow as pa
+from axis_pipeline.ingest import validate
 from axis_pipeline.ingest.bronze import BronzeWriter, LandedFile
 from axis_pipeline.ingest.http import check, with_retry
 
@@ -47,6 +48,7 @@ def fetch_baci(
                 "baci",
                 zip_name(release),
                 response.iter_bytes(1 << 20),
+                validate=lambda path: validate.zip_file(path, what=f"BACI {release}"),
                 kind="release_zip",
                 release=release,
                 url=url,

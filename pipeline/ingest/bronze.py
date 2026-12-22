@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -45,15 +45,22 @@ class BronzeWriter:
         source: str,
         filename: str,
         content: bytes | Iterable[bytes],
+        *,
+        validate: Callable[[Path], None] | None = None,
         **meta: Any,
     ) -> LandedFile:
-        """Write `content` unchanged and append its manifest entry. Fails if the file exists."""
+        """Write `content` unchanged and append its manifest entry. Fails if the file exists.
+
+        `validate` is called on the fully written temporary file; if it raises, nothing is
+        landed (no file, no manifest entry) and the error propagates.
+        """
         directory = (
             self.bronze / f"source={source}" / f"date={self.now:%Y-%m-%d}" / f"run_id={self.run_id}"
         )
         target = directory / filename
         if target.exists():
             raise FileExistsError(f"refusing to overwrite landed file {target}")
+        created = not directory.exists()
         directory.mkdir(parents=True, exist_ok=True)
         chunks = [content] if isinstance(content, bytes) else content
         digest = hashlib.sha256()
@@ -65,9 +72,13 @@ class BronzeWriter:
                     digest.update(chunk)
                     size += len(chunk)
                     handle.write(chunk)
+            if validate is not None:
+                validate(partial)
             os.replace(partial, target)
         except BaseException:
             partial.unlink(missing_ok=True)
+            if created and not any(directory.iterdir()):
+                directory.rmdir()
             raise
         entry = {
             "source": source,

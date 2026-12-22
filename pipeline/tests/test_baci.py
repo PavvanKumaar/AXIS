@@ -1,10 +1,12 @@
 import hashlib
 
 import httpx
+import pytest
 import respx
 from axis_pipeline.ingest.baci import extract_baci, fetch_baci
 from axis_pipeline.ingest.bronze import BronzeWriter, read_manifest
 from axis_pipeline.ingest.samples import baci_zip_bytes
+from axis_pipeline.ingest.validate import InvalidBody
 from helpers import write_baci_dir
 
 URL = "https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip"
@@ -57,3 +59,36 @@ def test_fetch_retries_then_succeeds(tmp_path, lake):
     assert route.call_count == 2
     assert landed.path.read_bytes() == payload
     assert not list(landed.path.parent.glob("*.partial"))
+
+
+@pytest.mark.parametrize(("payload", "message"), [
+    (lambda z: b"", "downloaded file is empty"),
+    (lambda z: z[: len(z) // 2], "not a valid ZIP archive"),
+])
+@respx.mock
+def test_broken_zip_lands_nothing(tmp_path, lake, payload, message):
+    respx.get(URL).mock(return_value=httpx.Response(200, content=payload(tiny_zip(tmp_path))))
+    with httpx.Client() as client, pytest.raises(InvalidBody, match=message) as failure:
+        fetch_baci(client, BronzeWriter(lake, run_id="r1"), "V202601", URL)
+    assert "V202601" in str(failure.value)
+    assert read_manifest(lake) == []
+    assert not list(lake.glob("bronze/source=baci/*/*/*"))
+
+
+def test_corrupted_member_fails_the_crc_check(tmp_path, lake):
+    """A ZIP whose directory is intact but whose stored member bytes changed fails testzip()."""
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        archive.writestr("BACI_HS17_Y2024_V202601.csv", b"t,i,j,k,v,q\n2024,360,699,151110,1.0,1.0\n")
+    data = bytearray(buffer.getvalue())
+    at = data.index(b"2024,360")
+    data[at] = ord("3")  # same length, wrong CRC
+    from axis_pipeline.ingest import validate
+
+    path = tmp_path / "bad.zip"
+    path.write_bytes(bytes(data))
+    with pytest.raises(InvalidBody, match="failed its integrity check"):
+        validate.zip_file(path, what="BACI V202601")
