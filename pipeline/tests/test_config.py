@@ -76,3 +76,35 @@ def test_sources_config_has_publish_date_for_current_release():
     assert cfg.india_code == "699"
     assert cfg.baci_release in cfg.baci_published
     assert cfg.baci_url(cfg.baci_release).endswith(f"BACI_HS17_{cfg.baci_release}.zip")
+
+
+def test_metrics_config_loads_defaults():
+    from axis_pipeline.config import load_metrics
+
+    cfg = load_metrics()
+    t = cfg.thresholds()
+    assert (t.hhi_moderate, t.hhi_high) == (0.15, 0.25)
+    assert t.major_source_share == 0.05
+    assert t.trend_window_years == 5
+    assert t.min_quantity_coverage == 0.9
+
+
+METRICS_YAML = """hhi_bands: {{moderate: {moderate}, high: {high}}}
+major_source_share: 0.05
+trend_window_years: 5
+min_quantity_coverage: 0.9
+"""
+
+
+@pytest.mark.parametrize(
+    ("moderate", "high", "message"),
+    [(0.25, 0.15, "out of order"), (0.15, 0.15, "out of order"), (-0.1, 0.25, "greater than"),
+     (0.15, 1.5, "less than or equal")],
+)
+def test_metrics_config_rejects_bad_bands(tmp_path, moderate, high, message):
+    from axis_pipeline.config import load_metrics
+
+    path = tmp_path / "metrics.yaml"
+    path.write_text(METRICS_YAML.format(moderate=moderate, high=high))
+    with pytest.raises(ValidationError, match=message):
+        load_metrics(path)

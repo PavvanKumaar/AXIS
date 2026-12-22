@@ -1,0 +1,9 @@
+# shares 0.20, 4 x 0.15, 2 x 0.10: HHI exactly 0.15, moderate
+hs6,exporter_iso3,year,value_usd,quantity_t
+151110,IDN,2024,20,1
+151110,MYS,2024,15,1
+151110,THA,2024,15,1
+151110,ARG,2024,15,1
+151110,BRA,2024,15,1
+151110,USA,2024,10,1
+151110,CHN,2024,10,1

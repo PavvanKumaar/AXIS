@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
+from axis_pipeline.metrics.exposure import Thresholds
 from axis_pipeline.paths import config_dir
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 HS6 = re.compile(r"^\d{6}$")
 Group = Literal["oils", "pharma", "chips"]
@@ -80,6 +81,41 @@ def load_sources(path: Path | None = None) -> SourcesConfig:
         comtrade_availability_url=comtrade["availability_url"],
         comtrade_key_env=comtrade["key_env"],
     )
+
+
+class HhiBands(BaseModel):
+    moderate: float = Field(gt=0, lt=1)
+    high: float = Field(gt=0, le=1)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> HhiBands:
+        if not self.moderate < self.high:
+            raise ValueError(
+                f"hhi_bands out of order: moderate {self.moderate} must be below high {self.high}")
+        return self
+
+
+class MetricsConfig(BaseModel):
+    """config/metrics.yaml: AXIS's default thresholds for the exposure metrics (not calibrated cut-offs)."""
+
+    hhi_bands: HhiBands
+    major_source_share: float = Field(gt=0, lt=1)
+    trend_window_years: int = Field(ge=2, le=20)
+    min_quantity_coverage: float = Field(ge=0, le=1)
+
+    def thresholds(self) -> Thresholds:
+        return Thresholds(
+            hhi_moderate=self.hhi_bands.moderate,
+            hhi_high=self.hhi_bands.high,
+            major_source_share=self.major_source_share,
+            trend_window_years=self.trend_window_years,
+            min_quantity_coverage=self.min_quantity_coverage,
+        )
+
+
+def load_metrics(path: Path | None = None) -> MetricsConfig:
+    path = path or config_dir() / "metrics.yaml"
+    return MetricsConfig.model_validate(yaml.safe_load(path.read_text()))
 
 
 def _read_csv(name: str, directory: Path | None = None) -> list[dict[str, str]]:

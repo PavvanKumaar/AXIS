@@ -1,0 +1,4 @@
+# MYS reports no weight: quantity_coverage 0.6, tonnage incomplete
+hs6,exporter_iso3,year,value_usd,quantity_t
+151110,IDN,2024,60,5
+151110,MYS,2024,40,
