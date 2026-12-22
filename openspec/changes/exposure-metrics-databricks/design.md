@@ -76,12 +76,12 @@ A new `transforms/spark_runner.py` does the engine-specific work that the DuckDB
 *Alternative:* `MERGE INTO`. Rejected for now because it has no DuckDB equivalent in the shared subset. It can come back if table sizes make the recompute too slow (they are small: watched codes only).
 
 ### 8. Parity test on local PySpark
-`pyspark` (pinned to the Spark major version of the Databricks serverless runtime) is a dev dependency. Tests marked `spark` build the samples with both runners in a temp dir and compare sorted rows table by table, including `fact_trade_version` and `fact_trade_reported_total`, with float tolerance 1e-9. On failure they report the first differing row. They are skipped when no supported Java is found (the local machine has Java 27, which PySpark may not support). CI runs them in a separate job with `actions/setup-java` Java 17.
+`pyspark` (pinned to 4.2.x, the Spark version of the Databricks serverless runtime found in the trial run, `docs/databricks-spike.md`) is a dev dependency. Tests marked `spark` build the samples with both runners in a temp dir and compare sorted rows table by table, including `fact_trade_version` and `fact_trade_reported_total`, with float tolerance 1e-9. On failure they report the first differing row. They are skipped when no supported Java is found (the local machine has Java 27, which PySpark may not support). CI runs them in a separate job with `actions/setup-java` Java 17.
 
 ### 9. Databricks layout, bundle and spike
 - **Spike first.** Free Edition's limitations page does not say whether Asset Bundles, Unity Catalog volumes, the Files API and job triggers through the Jobs API work. Before any bundle or upload code, a short spike in the user's workspace deploys a one-task bundle that prints the Spark version, uploads a file to a volume with `databricks-sdk`, and triggers and waits for the job. If one of these fails, the design is revised before tasks 4.2–4.5 and 5.x start.
 - Catalog `axis`, schemas `bronze`, `silver` and `gold`, and the volume `axis.bronze.raw`, which holds the same `source=/date=/run_id=` tree and `_manifest.jsonl` as the local lake. Paths are read from `/Volumes/axis/bronze/raw/`.
-- `databricks.yml` (Asset Bundle) at the repo root defines one job, `axis-trade-build`, with a single serverless Python wheel task. The task runs the entry point `axis-pipeline-spark build --lake /Volumes/axis/bronze/raw --catalog axis`. It is built from `pipeline/` as a wheel with `config/` packaged as data. The job has no schedule of its own: Actions triggers it.
+- `databricks.yml` (Asset Bundle) at the repo root defines one job, `axis-trade-build`, with a single serverless Python wheel task on serverless environment version 4 (Python 3.12, Spark 4.2; version 2 is Python 3.11 and cannot install the wheel). The task runs the entry point `axis-pipeline-spark build --lake /Volumes/axis/bronze/raw --catalog axis`. It is built from `pipeline/` as a wheel with `config/` packaged as data. The job has no schedule of its own: Actions triggers it.
 - Catalog, schemas and volume are created by a one-time `setup.sql`, documented in the README. They are not created by the job, because Free Edition permissions vary.
 - Gold table name: `axis.gold.exposure` (the `gold_` prefix is dropped inside the `gold` schema). Locally it stays `gold_exposure` Parquet under `data/lake/<mode>/gold/`.
 
@@ -129,4 +129,4 @@ Rollback: disable the workflow. Silver history lives in `fact_trade_version`, an
 
 ## Open Questions
 
-- The serverless runtime's Spark version (and so the PySpark pin) is checked during the spike.
+- None open. The serverless runtime's Spark version was settled by the trial run (Spark 4.2.0, Python 3.12.3 on environment version 4; see `docs/databricks-spike.md`).
