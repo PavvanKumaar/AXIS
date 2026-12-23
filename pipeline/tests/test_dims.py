@@ -25,7 +25,7 @@ def test_india_resolves_from_699(tmp_path, lake):
     build(tmp_path, lake, [(2023, 360, 699, 151110, "10.000", "1.000")], COUNTRIES)
     india = next(r for r in rows(lake, "dim_country") if r["source_code"] == "699")
     assert (india["iso3"], india["name"], india["region"]) == ("IND", "India", "South Asia")
-    assert india["source"] == "baci" and india["release"] == "V202501"
+    assert india["source"] == "baci" and india["release"] == "V202601"
     assert india["ingested_at"] is not None
 
 
@@ -56,7 +56,7 @@ def test_watched_code_has_group_and_product_file_description(sample_lake):
     assert palm["commodity_group"] == "oils"
     assert palm["hs_revision"] == "HS17"
     assert palm["description"].startswith("Vegetable oils; palm oil and its fractions, crude")
-    assert palm["release"] == "V202501"
+    assert palm["release"] == "V202601"
 
 
 def test_adding_a_code_adds_a_row(tmp_path, lake, config_copy):

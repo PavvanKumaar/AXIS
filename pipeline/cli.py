@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
                        help="use data/samples/ offline instead of the live sources")
         p.add_argument("--lake", type=Path, help="lake directory (default data/lake/live or /sample)")
         p.add_argument("--periods", help="Comtrade months, e.g. 2024-01:2024-06")
-        p.add_argument("--release", help="BACI release id, e.g. V202501")
+        p.add_argument("--release", help="BACI release id, e.g. V202601")
         if name == "build":
             p.add_argument("--no-ingest", action="store_true", help="rebuild silver from bronze only")
     args = parser.parse_args(argv)

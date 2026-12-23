@@ -10,7 +10,7 @@ Everything AXIS shows, including import shares, HHI, event matches, scenarios an
 - **Python 3.12 pipeline project** with DuckDB for local dev, plus pytest and ruff that CI runs on every push and pull request.
 - **Trade loaders** for CEPII BACI (annual, HS6, all exporters into India) and UN Comtrade (monthly India imports). They land raw files exactly as received and record the source, fetch time, run id and release version.
 - **Reference tables**: `dim_country` (ISO3, name, region, lat/lon) and `dim_commodity` (HS6, description, group), the second seeded with a starter list of watched codes in three groups: edible oils, pharma ingredients and semiconductors.
-- **Trade fact table**: `fact_trade`, cleaned and typed: exporter, importer, HS6, period, value in USD, quantity in tonnes, source, plus `published_at` and `ingested_at` on every row so later replay queries never see data from the future.
+- **Trade fact table**: `fact_trade`, cleaned and typed: exporter, importer, HS6, period, value in USD, quantity in tonnes, source, plus `published_at` and `ingested_at` on every row. As built, a revised row keeps its first-seen `ingested_at`, so as-of queries can return a later revision; phase 2 (`exposure-metrics-databricks`) fixes this with version-level history (`fact_trade_version`).
 - **Small sample fixtures** in `data/samples/`, so every test and the whole local pipeline run offline with no API key.
 
 Not in this change: exposure metrics and `gold_*` tables (phase 2), Databricks jobs and the scheduled GitHub Actions ingest (phase 2), event feeds (phase 3), the API and auth (phase 4), and the UI (phase 5).

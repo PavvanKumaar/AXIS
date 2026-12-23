@@ -1,0 +1,23 @@
+# Exposure metric thresholds. Every value here is an AXIS scanning default, chosen so
+# the dashboard can sort and flag; none is a calibrated or official cut-off. The UI
+# shows the continuous figures (HHI, share) next to any label made from them.
+# Edit and rerun `axis-pipeline build` to see the effect.
+
+hhi_bands:
+  # HHI on a 0-1 scale: low < moderate <= HHI < high <= HHI.
+  # AXIS default: the old 2010 US merger cut-offs (superseded in 2023). The OECD uses
+  # 0.20 only as an illustration and warns against universal cut-offs.
+  moderate: 0.15
+  high: 0.25
+
+# A source country is a "major source" at or above this import share.
+# AXIS default, also used by event matching later.
+major_source_share: 0.05
+
+# Trend window in calendar years, ending at the row's year (5 means y-4 to y).
+# AXIS default.
+trend_window_years: 5
+
+# Tonnage is flagged as incomplete when the share of import value with a reported
+# weight is below this. AXIS default.
+min_quantity_coverage: 0.9

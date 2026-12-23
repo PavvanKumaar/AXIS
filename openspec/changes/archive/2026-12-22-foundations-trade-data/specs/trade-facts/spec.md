@@ -33,7 +33,7 @@ The system SHALL store trade value in US dollars (not thousands) and quantity in
 - **THEN** `quantity_t` is null and the row is still kept
 
 ### Requirement: Every row is point-in-time traceable
-Every fact row SHALL carry `published_at` (when the source released it), `ingested_at` (when AXIS first landed it), the source release identifier and the run id of the raw file it came from.
+Every fact row SHALL carry `published_at` (when the source released it), `ingested_at` (when AXIS first landed it), the source release identifier and the run id of the raw file it came from. The `exposure-metrics-databricks` change modifies this requirement, because a first-seen `ingested_at` on a revised row lets an as-of query return the later value.
 
 #### Scenario: As-of query excludes later data
 - **WHEN** trade facts are queried as known on 28 April 2022

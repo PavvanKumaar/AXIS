@@ -1,4 +1,5 @@
--- Every BACI and Comtrade row, typed and converted, with the reason it is rejected (if any).
+-- Every BACI and Comtrade row, typed and converted, with the reason it is rejected (if any)
+-- and whether it is a Comtrade reported total (partner World).
 -- BACI: value in thousand USD -> USD; quantity already in tonnes; period is a year.
 -- Comtrade: value in USD; net weight in kg -> tonnes; period YYYYMM; HS2022 mapped to HS2017.
 WITH baci AS (
@@ -42,19 +43,24 @@ comtrade AS (
     WHERE c.flow_code = 'M'
 ),
 unioned AS (
-    SELECT * FROM baci
+    -- Comtrade partner 0 (World) is India's reported total, not a source country: it goes to
+    -- fact_trade_reported_total instead of being rejected.
+    SELECT b.*, FALSE AS is_reported_total FROM baci b
     UNION ALL
-    SELECT * FROM comtrade
+    SELECT c.*, c.exporter_code = '0' AS is_reported_total FROM comtrade c
 )
 SELECT
     u.source, u.run_id, u.release, u.published_at, u.fetched_at,
     ex.iso3 AS exporter_iso3,
     im.iso3 AS importer_iso3,
     u.hs6, u.granularity, u.period, u.period_start, u.value_usd, u.quantity_t, u.record,
+    u.is_reported_total,
     CASE
         WHEN u.period_start IS NULL THEN 'bad_period'
-        WHEN ae.code IS NOT NULL OR ai.code IS NOT NULL THEN 'aggregate_partner'
-        WHEN ex.iso3 IS NULL OR im.iso3 IS NULL THEN 'unknown_country_code'
+        WHEN ai.code IS NOT NULL OR (ae.code IS NOT NULL AND NOT u.is_reported_total)
+            THEN 'aggregate_partner'
+        WHEN im.iso3 IS NULL OR (ex.iso3 IS NULL AND NOT u.is_reported_total)
+            THEN 'unknown_country_code'
         WHEN w.hs6 IS NULL THEN 'unknown_commodity_code'
         WHEN u.value_usd IS NULL THEN 'missing_value'
         WHEN u.value_usd < 0 THEN 'negative_value'
