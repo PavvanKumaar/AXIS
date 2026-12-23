@@ -24,6 +24,7 @@ spark = ["pyspark>=4.2,<4.3"]
 dev = [
     "pyspark>=4.2,<4.3",
     "pytest>=8",
+    "pytest-cov>=6",
     "pytest-socket>=0.7",
     "respx>=0.21",
     "ruff>=0.6",
@@ -61,7 +62,11 @@ markers = [
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-extend-exclude = [".venv"]
+extend-exclude = [".venv", "build", "dist"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, simplify, misc, returns,
+# comprehensions, ruff's own rules, pytest style and blind except.
+select = ["E", "F", "I", "UP", "B", "SIM", "PIE", "RET", "C4", "RUF", "PT", "BLE"]
+# PT018 (split `assert a and b`) is style only; the combined asserts read fine here.
+ignore = ["PT018"]

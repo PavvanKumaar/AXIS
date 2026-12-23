@@ -41,6 +41,18 @@ Work is planned phase by phase as OpenSpec changes in `openspec/changes/`.
    `brew install openjdk@17` (found automatically), or set `AXIS_SPARK_JAVA_HOME`. Use
    `uv run pytest -m "not spark"` for the fast run. CI runs them in the `parity` job.
 
+   The suite also holds:
+   - **unit tests** for small branches (`test_units.py`);
+   - **regression tests** (`test_regressions.py`): a golden snapshot of the whole sample
+     build in `tests/fixtures/golden/`, plus one test per fixed bug. After an intended
+     change to the data or the SQL, run `AXIS_UPDATE_GOLDEN=1 uv run pytest
+     tests/test_regressions.py` and review the snapshot diff;
+   - **lint tests** (`test_lint.py`): ruff; the shared SQL stays in the DuckDB/Spark subset
+     (one `SELECT` per file, no `::`, `QUALIFY`, `EXCLUDE` or file readers); the
+     workflows and `databricks.yml` keep the properties the specs rely on.
+
+   CI's `repo` job also runs actionlint on the workflows and `openspec validate --all --strict`.
+
    To build the same tables with Spark (as the Databricks job does), writing Parquet under
    `<lake>/spark/`: `uv run axis-pipeline-spark build --lake ../data/lake/sample`. It finds
    Java 17 or 21 the same way the tests do, even when your default `java` is newer, and

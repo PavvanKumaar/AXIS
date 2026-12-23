@@ -114,7 +114,7 @@ class SparkBuild:
             try:
                 if spark.conf.get(key, None) != value:
                     spark.conf.set(key, value)
-            except Exception as exc:  # some serverless runtimes refuse session configs
+            except Exception as exc:  # noqa: BLE001 - some serverless runtimes refuse session configs
                 print(f"note: could not set {key}={value} ({type(exc).__name__}: "
                       f"{str(exc).splitlines()[0][:200] if str(exc) else ''}); "
                       f"using {_current_conf(spark, key)}")

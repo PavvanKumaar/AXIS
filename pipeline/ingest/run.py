@@ -92,6 +92,6 @@ def run_ingest(
             else:
                 raise ValueError(f"unknown source {source!r}")
             result.landed[source] = landed
-        except Exception as exc:  # one failing source must not stop the others
+        except Exception as exc:  # noqa: BLE001 - one failing source must not stop the others
             result.failures[source] = f"{type(exc).__name__}: {exc}"
     return result

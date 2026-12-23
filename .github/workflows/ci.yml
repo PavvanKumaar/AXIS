@@ -35,6 +35,24 @@ jobs:
       - name: Sample build (offline, no keys)
         run: uv run axis-pipeline build --sample
 
+  repo:
+    name: repo (workflows, OpenSpec specs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint the GitHub workflows
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate the OpenSpec changes and specs
+        run: npx --yes @fission-ai/openspec@2.3.0 validate --all --strict
+
   parity:
     name: parity (DuckDB vs Spark on the samples)
     runs-on: ubuntu-latest

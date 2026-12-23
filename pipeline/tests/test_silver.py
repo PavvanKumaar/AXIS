@@ -212,7 +212,7 @@ def test_key_dropped_in_a_newer_copy_of_the_release(tmp_path, lake):
     full = sample_baci_dir(tmp_path / "full")
     land_baci(lake, full, now=at("2026-02-01T00:00:00"))
     build_silver(lake)
-    tha = dict(source="baci", exporter_iso3="THA", hs6="151110", period="2024")
+    tha = {"source": "baci", "exporter_iso3": "THA", "hs6": "151110", "period": "2024"}
     assert one(lake, **tha)
 
     trimmed = sample_baci_dir(tmp_path / "trimmed", drop=("2024", "764", "699", "151110"))

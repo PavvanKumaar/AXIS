@@ -1,0 +1,241 @@
+{
+  "headline": {
+    "150710": {
+      "band": "high",
+      "hhi": 0.355327,
+      "top_share": 0.450407,
+      "top_supplier": "BRA",
+      "year": 2024
+    },
+    "151110": {
+      "band": "high",
+      "hhi": 0.352691,
+      "top_share": 0.431102,
+      "top_supplier": "THA",
+      "year": 2024
+    },
+    "151190": {
+      "band": "high",
+      "hhi": 0.371091,
+      "top_share": 0.444017,
+      "top_supplier": "IDN",
+      "year": 2024
+    },
+    "151211": {
+      "band": "high",
+      "hhi": 0.388458,
+      "top_share": 0.436676,
+      "top_supplier": "ARG",
+      "year": 2024
+    },
+    "291639": {
+      "band": "high",
+      "hhi": 0.339105,
+      "top_share": 0.3696,
+      "top_supplier": "CHN",
+      "year": 2024
+    },
+    "292429": {
+      "band": "high",
+      "hhi": 0.343986,
+      "top_share": 0.396784,
+      "top_supplier": "DEU",
+      "year": 2024
+    },
+    "294110": {
+      "band": "high",
+      "hhi": 0.334019,
+      "top_share": 0.349532,
+      "top_supplier": "DEU",
+      "year": 2024
+    },
+    "294190": {
+      "band": "high",
+      "hhi": 0.534656,
+      "top_share": 0.699432,
+      "top_supplier": "DEU",
+      "year": 2024
+    },
+    "854129": {
+      "band": "high",
+      "hhi": 0.382918,
+      "top_share": 0.458269,
+      "top_supplier": "JPN",
+      "year": 2024
+    },
+    "854231": {
+      "band": "high",
+      "hhi": 0.335281,
+      "top_share": 0.360895,
+      "top_supplier": "TWN",
+      "year": 2024
+    },
+    "854232": {
+      "band": "high",
+      "hhi": 0.422443,
+      "top_share": 0.493658,
+      "top_supplier": "KOR",
+      "year": 2024
+    },
+    "854239": {
+      "band": "high",
+      "hhi": 0.372814,
+      "top_share": 0.476526,
+      "top_supplier": "KOR",
+      "year": 2024
+    }
+  },
+  "tables": {
+    "gold.gold_exposure": {
+      "columns": [
+        "hs6 VARCHAR",
+        "commodity_group VARCHAR",
+        "exporter_iso3 VARCHAR",
+        "year INTEGER",
+        "value_usd DOUBLE",
+        "quantity_t DOUBLE",
+        "quantity_coverage DOUBLE",
+        "share DOUBLE",
+        "share_start DOUBLE",
+        "hhi DOUBLE",
+        "hhi_band VARCHAR",
+        "is_major_source BOOLEAN",
+        "share_change_pp DOUBLE",
+        "value_cagr DOUBLE",
+        "years_available BIGINT",
+        "tonnage_incomplete BOOLEAN",
+        "release VARCHAR",
+        "published_at TIMESTAMP",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 180,
+      "sha256": "6530d47e6717336782244994f3ddae6e558111b00e69e65adc6bb7e3f3b709a5"
+    },
+    "silver.dim_commodity": {
+      "columns": [
+        "hs6 VARCHAR",
+        "description VARCHAR",
+        "hs_revision VARCHAR",
+        "commodity_group VARCHAR",
+        "source VARCHAR",
+        "release VARCHAR",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 12,
+      "sha256": "0dec93de8642e25d816202606040d71ac20485670e71ebf114d400ac578681ff"
+    },
+    "silver.dim_country": {
+      "columns": [
+        "iso3 VARCHAR",
+        "name VARCHAR",
+        "region VARCHAR",
+        "lat DOUBLE",
+        "lon DOUBLE",
+        "source_code VARCHAR",
+        "source VARCHAR",
+        "release VARCHAR",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 19,
+      "sha256": "ad223a97cd5d0a01373d1fadc265a7d684b46daf4b883fa2f5287d7622b62039"
+    },
+    "silver.fact_export_supply": {
+      "columns": [
+        "source VARCHAR",
+        "exporter_iso3 VARCHAR",
+        "importer_iso3 VARCHAR",
+        "hs6 VARCHAR",
+        "period VARCHAR",
+        "granularity VARCHAR",
+        "period_start DATE",
+        "value_usd DOUBLE",
+        "quantity_t DOUBLE",
+        "release VARCHAR",
+        "published_at TIMESTAMP",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 15,
+      "sha256": "e8f12ac746ae49e0ac8f8c329075b7705cbe8ea792644e879f38670428e5cd73"
+    },
+    "silver.fact_export_supply_version": {
+      "columns": [
+        "source VARCHAR",
+        "exporter_iso3 VARCHAR",
+        "importer_iso3 VARCHAR",
+        "hs6 VARCHAR",
+        "period VARCHAR",
+        "granularity VARCHAR",
+        "period_start DATE",
+        "value_usd DOUBLE",
+        "quantity_t DOUBLE",
+        "release VARCHAR",
+        "published_at TIMESTAMP",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 15,
+      "sha256": "e8f12ac746ae49e0ac8f8c329075b7705cbe8ea792644e879f38670428e5cd73"
+    },
+    "silver.fact_trade": {
+      "columns": [
+        "source VARCHAR",
+        "exporter_iso3 VARCHAR",
+        "importer_iso3 VARCHAR",
+        "hs6 VARCHAR",
+        "period VARCHAR",
+        "granularity VARCHAR",
+        "period_start DATE",
+        "value_usd DOUBLE",
+        "quantity_t DOUBLE",
+        "release VARCHAR",
+        "published_at TIMESTAMP",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 190,
+      "sha256": "3da600ffec4f9b12ea9cc41ecf92cc69879672b93df33669d8b31246c9644df4"
+    },
+    "silver.fact_trade_reported_total": {
+      "columns": [
+        "source VARCHAR",
+        "importer_iso3 VARCHAR",
+        "hs6 VARCHAR",
+        "period VARCHAR",
+        "value_usd DOUBLE",
+        "quantity_t DOUBLE",
+        "release VARCHAR",
+        "published_at TIMESTAMP",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 2,
+      "sha256": "cf50ade7839a28798d2dee5f6ce2bdce970c98d32fd19c715c25213a6fee62b7"
+    },
+    "silver.fact_trade_version": {
+      "columns": [
+        "source VARCHAR",
+        "exporter_iso3 VARCHAR",
+        "importer_iso3 VARCHAR",
+        "hs6 VARCHAR",
+        "period VARCHAR",
+        "granularity VARCHAR",
+        "period_start DATE",
+        "value_usd DOUBLE",
+        "quantity_t DOUBLE",
+        "release VARCHAR",
+        "published_at TIMESTAMP",
+        "ingested_at TIMESTAMP"
+      ],
+      "rows": 190,
+      "sha256": "3da600ffec4f9b12ea9cc41ecf92cc69879672b93df33669d8b31246c9644df4"
+    },
+    "silver.rejects": {
+      "columns": [
+        "source VARCHAR",
+        "target VARCHAR",
+        "reason VARCHAR",
+        "record VARCHAR",
+        "value_usd DOUBLE"
+      ],
+      "rows": 2,
+      "sha256": "406fcb275aee6958073f4db04b33d8427ba2eadd8ceed8236622410b24875a72"
+    }
+  }
+}

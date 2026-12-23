@@ -152,9 +152,10 @@ def test_a_failed_job_fails_the_run_with_its_url(tmp_path, capsys):
 def test_missing_secret_is_named_before_anything_is_fetched(tmp_path, missing):
     env = {k: v for k, v in ENV.items() if k != missing}
     calls = []
-    with respx.mock(assert_all_called=False) as mock, pytest.raises(MissingSecretError, match=missing):
+    with respx.mock(assert_all_called=False) as mock:
         mock.route().mock(side_effect=lambda r: calls.append(r) or httpx.Response(500))
-        sync(tmp_path / "run", lambda lake: calls.append("ingest") or {}, env=env)
+        with pytest.raises(MissingSecretError, match=missing):
+            sync(tmp_path / "run", lambda lake: calls.append("ingest") or {}, env=env)
     assert calls == []
     assert not (tmp_path / "run").exists()
 

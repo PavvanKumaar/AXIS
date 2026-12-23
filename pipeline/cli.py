@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import time
 from pathlib import Path
@@ -11,17 +12,35 @@ from axis_pipeline.ingest.run import SOURCES, IngestResult, run_ingest
 from axis_pipeline.paths import default_lake
 from axis_pipeline.transforms.runner import build_silver
 
+MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
-def _periods(text: str | None) -> list[str] | None:
-    """'2024-01:2024-06' or '2024-01,2024-03' -> list of YYYY-MM."""
-    if not text:
-        return None
+
+def _month(text: str) -> int:
+    text = text.strip()
+    if not MONTH.match(text):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a month in YYYY-MM form")
+    return int(text[:4]) * 12 + int(text[5:7]) - 1
+
+
+def _periods(text: str) -> list[str]:
+    """--periods: '2024-01:2024-06' (a range) or '2024-01,2024-03' (a list) -> sorted YYYY-MM.
+
+    Malformed months and reversed ranges are refused: an empty list would otherwise fall
+    back to the default last 12 months without saying so.
+    """
     if ":" in text:
-        start, end = text.split(":")
-        a = int(start[:4]) * 12 + int(start[5:7]) - 1
-        b = int(end[:4]) * 12 + int(end[5:7]) - 1
-        return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(a, b + 1)]
-    return [p.strip() for p in text.split(",") if p.strip()]
+        parts = text.split(":")
+        if len(parts) != 2:
+            raise argparse.ArgumentTypeError(f"{text!r}: a range is START:END, e.g. 2024-01:2024-06")
+        a, b = (_month(p) for p in parts)
+        if a > b:
+            raise argparse.ArgumentTypeError(f"{text!r}: the range ends before it starts")
+        months = range(a, b + 1)
+    else:
+        months = sorted({_month(p) for p in text.split(",") if p.strip()})
+        if not months:
+            raise argparse.ArgumentTypeError("--periods needs at least one month")
+    return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in months]
 
 
 def _print_ingest(result: IngestResult) -> None:
@@ -46,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--sample", action="store_true",
                        help="use data/samples/ offline instead of the live sources")
         p.add_argument("--lake", type=Path, help="lake directory (default data/lake/live or /sample)")
-        p.add_argument("--periods", help="Comtrade months, e.g. 2024-01:2024-06")
+        p.add_argument("--periods", type=_periods, help="Comtrade months, e.g. 2024-01:2024-06")
         p.add_argument("--release", help="BACI release id, e.g. V202601")
         p.add_argument("--force", action="store_true",
                        help="download the BACI release again even if it has already landed")
@@ -55,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("sync", help="scheduled run: fetch what is new, upload it to the "
                        "Databricks volume and run axis-trade-build (needs a fresh --lake)")
     p.add_argument("--lake", type=Path, required=True, help="an empty directory for this run")
-    p.add_argument("--periods", help="Comtrade months, e.g. 2024-01:2024-06 (default: last 12)")
+    p.add_argument("--periods", type=_periods,
+                   help="Comtrade months, e.g. 2024-01:2024-06 (default: last 12)")
     p.add_argument("--release", help="BACI release id (default: config/sources.yaml)")
     args = parser.parse_args(argv)
     if args.command == "sync":
@@ -67,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     status = 0
     if not getattr(args, "no_ingest", False):
         result = run_ingest(lake, sources, sample=args.sample,
-                            periods=_periods(args.periods), release=args.release,
+                            periods=args.periods, release=args.release,
                             force=args.force)
         _print_ingest(result)
         status = 0 if result.ok else 1
@@ -83,7 +103,7 @@ def _sync(args) -> int:
     started = time.perf_counter()
 
     def ingest(lake: Path) -> dict[str, str]:
-        result = run_ingest(lake, list(SOURCES), periods=_periods(args.periods), release=args.release)
+        result = run_ingest(lake, list(SOURCES), periods=args.periods, release=args.release)
         _print_ingest(result)
         return result.failures
 

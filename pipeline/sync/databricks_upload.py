@@ -131,16 +131,27 @@ def download_manifest(client: httpx.Client, lake: Path, *, volume: str = VOLUME,
 # -- 4. upload ----------------------------------------------------------------------------
 
 
-def _chunks(path: Path) -> Iterator[bytes]:
-    with path.open("rb") as handle:
-        while chunk := handle.read(CHUNK):
-            yield chunk
+class FileChunks:
+    """A file's bytes in chunks, readable again from the start on every iteration.
+
+    A plain generator would be used up by the first attempt, so a retried PUT would upload
+    an empty file over the real one.
+    """
+
+    def __init__(self, path: Path):
+        self.path = path
+
+    def __iter__(self) -> Iterator[bytes]:
+        with self.path.open("rb") as handle:
+            while chunk := handle.read(CHUNK):
+                yield chunk
 
 
 def upload_file(client: httpx.Client, local: Path, remote: str, *, sleep=None) -> None:
     _call(client, "PUT", _files_url(remote), what=f"upload {remote}", sleep=sleep,
-          params={"overwrite": "true"}, content=_chunks(local),
-          headers={"Content-Type": "application/octet-stream"})
+          params={"overwrite": "true"}, content=FileChunks(local),
+          headers={"Content-Type": "application/octet-stream",
+                   "Content-Length": str(local.stat().st_size)})
 
 
 def upload_new(client: httpx.Client, lake: Path, remote_paths: set[str], *,
