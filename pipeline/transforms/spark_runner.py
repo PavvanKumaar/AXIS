@@ -47,10 +47,13 @@ def local_session(app: str = "axis-pipeline"):
     import os
     import sys
 
+    from axis_pipeline.transforms.java import use_supported_java
     from pyspark.sql import SparkSession
 
     # Workers must run the driver's Python, not whatever `python3` is first on PATH.
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    # And the JVM must be Java 17 or 21, not the newest Java on the machine.
+    use_supported_java()
 
     builder = (SparkSession.builder.master("local[2]").appName(app)
                .config("spark.ui.enabled", "false")

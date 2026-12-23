@@ -117,7 +117,13 @@ def spark_main(argv: list[str] | None = None) -> int:
 
         spark = SparkSession.builder.getOrCreate()  # the job's own session on Databricks
     else:
-        spark = spark_runner.local_session()
+        from axis_pipeline.transforms.java import UnsupportedJavaError
+
+        try:
+            spark = spark_runner.local_session()
+        except UnsupportedJavaError as exc:
+            print(f"FAILED: {exc}", file=sys.stderr)
+            return 1
     result = spark_runner.build(args.lake, spark, output=args.output, catalog=args.catalog)
     print(result.report())
     where = f"catalog {args.catalog}" if args.catalog else f"{args.output or args.lake / 'spark'}"

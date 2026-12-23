@@ -42,7 +42,9 @@ Work is planned phase by phase as OpenSpec changes in `openspec/changes/`.
    `uv run pytest -m "not spark"` for the fast run. CI runs them in the `parity` job.
 
    To build the same tables with Spark (as the Databricks job does), writing Parquet under
-   `<lake>/spark/`: `uv run axis-pipeline-spark build --lake ../data/lake/sample`. The job
+   `<lake>/spark/`: `uv run axis-pipeline-spark build --lake ../data/lake/sample`. It finds
+   Java 17 or 21 the same way the tests do, even when your default `java` is newer, and
+   stops with a message if there is none. The job
    runs the wheel from `uv build --wheel`, which carries `config/` inside it, with
    `--catalog axis` to write Delta tables instead.
 4. To inspect a table:
