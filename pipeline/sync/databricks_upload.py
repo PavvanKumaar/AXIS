@@ -56,9 +56,10 @@ def require_secrets(env: Mapping[str, str] | None = None, names=SECRETS) -> dict
     env = os.environ if env is None else env
     missing = [n for n in names if not (env.get(n) or "").strip()]
     if missing:
+        how = ("is not set: add it as a GitHub repository secret" if len(missing) == 1
+               else "are not set: add them as GitHub repository secrets")
         raise MissingSecretError(
-            f"{', '.join(missing)} {'is' if len(missing) == 1 else 'are'} not set: add "
-            f"{'it' if len(missing) == 1 else 'them'} as GitHub repository secrets "
+            f"{', '.join(missing)} {how} "
             "(README, Databricks setup). Nothing was fetched or uploaded."
         )
     return {n: env[n].strip() for n in names}

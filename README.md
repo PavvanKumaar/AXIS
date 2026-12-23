@@ -130,6 +130,13 @@ same SQL as the local build through Spark and writes Delta tables to `axis.silve
    `gh secret set <NAME>` for each one and paste the value when asked. The workflow reads them
    only from there and stops, naming the secret, if one is missing. Never commit them.
 
+**The monthly run.** `.github/workflows/trade-ingest.yml` runs `axis-pipeline sync` at 03:00 UTC
+on the 5th of each month. To run it by hand, open **Actions**, **trade-ingest**, **Run workflow**;
+you can give Comtrade `periods` (for example `2024-01:2024-06`) and a BACI `release`, or leave
+them blank for the last 12 months and the configured release. The run fails, naming the
+cause, if a secret is missing, a source fails or the job fails; whatever did land is still
+uploaded and built. GitHub only offers **Run workflow** once the file is on `main`.
+
 **Free Edition quota.** Free Edition is serverless only and has a fair-use daily compute quota:
 if a day's use goes over it, compute stops until the next day. AXIS stays well inside it. The
 job builds only the watched codes, the BACI extract runs only when a new release lands, and

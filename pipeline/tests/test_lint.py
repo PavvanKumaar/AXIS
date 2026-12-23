@@ -119,3 +119,24 @@ def test_setup_sql_creates_what_the_job_uses():
                   "SCHEMA IF NOT EXISTS axis.silver", "SCHEMA IF NOT EXISTS axis.gold",
                   "VOLUME IF NOT EXISTS axis.bronze.raw"):
         assert thing in sql
+
+
+def test_trade_ingest_workflow_matches_the_spec():
+    path = ROOT / ".github" / "workflows" / "trade-ingest.yml"
+    wf = _yaml(path)
+    on = wf[True]  # YAML 1.1 reads the bare key `on` as True
+    assert on["schedule"] == [{"cron": "0 3 5 * *"}]
+    inputs = on["workflow_dispatch"]["inputs"]
+    assert set(inputs) == {"periods", "release"} and not any(i["required"] for i in inputs.values())
+    assert wf["permissions"] == {"contents": "read"}
+    assert wf["concurrency"]["cancel-in-progress"] is False
+    [job] = wf["jobs"].values()
+    assert job["defaults"]["run"]["shell"] == "bash"  # -eo pipefail: `| tee` keeps the exit code
+    [step] = [s for s in job["steps"] if "axis-pipeline" in s.get("run", "")]
+    assert "sync --lake" in step["run"]
+    env = step["env"]
+    for name in ("DATABRICKS_HOST", "DATABRICKS_TOKEN", "COMTRADE_API_KEY"):
+        assert env[name] == f"${{{{ secrets.{name} }}}}"
+    # inputs reach the script only through the environment (no script injection)
+    assert "${{" not in step["run"]
+    assert env["PERIODS"] == "${{ inputs.periods }}" and env["RELEASE"] == "${{ inputs.release }}"
