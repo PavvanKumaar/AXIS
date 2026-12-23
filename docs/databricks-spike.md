@@ -71,3 +71,35 @@ Neither is used by the real pipeline, which uses catalog `axis` and volume `axis
 
 No change to the approach in design §9. Two details are now fixed: the job's environment
 version (4) and the PySpark pin (4.2.x). Both are recorded in design §8 and §9.
+
+## First real run (task 4.5)
+
+Run on 23 December 2026 with the real bundle (`databricks.yml`, job `axis-trade-build`)
+against the same workspace.
+
+1. `databricks/setup.sql` ran on the Serverless Starter Warehouse. It created catalog `axis`
+   (no managed location needed), the schemas `bronze`, `silver` and `gold`, and the volume
+   `axis.bronze.raw`.
+2. `databricks bundle deploy` built the wheel with uv and uploaded it with a per-deploy
+   version (`0.1.0+<n>`), then created the job.
+3. A fresh sample lake (`axis-pipeline ingest --sample`) was uploaded with the Files API.
+   The manifest went last. The lake's `bronze/` tree lands as
+   `/Volumes/axis/bronze/raw/bronze/...`, because manifest paths are relative to the lake
+   root and start with `bronze/`.
+4. The first run failed. Serverless refuses `spark.sql.timestampType`
+   (`CONFIG_NOT_AVAILABLE`), and the fallback's log line then raised as well:
+   `conf.get(key, "default")` is validated by Spark Connect. Once the fallback was fixed, the
+   run succeeded: 73 s, then 45 s when run again.
+5. Every table was compared with the local DuckDB build of the same bronze files, row by
+   row: `axis.silver.*` (8 tables) and `axis.gold.exposure`.
+   - **All 9 match**, including `fact_trade_version` (190 rows) and `exposure` (180 rows).
+   - A second run left the version tables unchanged.
+
+**Timestamps.** Because `spark.sql.timestampType` cannot be set on serverless, the timestamp
+columns (`published_at`, `ingested_at`) are Spark `TIMESTAMP`, a time-zone-aware instant,
+where the local build has `TIMESTAMP_NTZ`. `spark.sql.session.timeZone=UTC` is accepted, so
+the stored instants and their UTC display equal the local values. A session in another time
+zone would display them shifted.
+
+**Runtime.** Spark 4.2.0 on environment version 4, as in the trial run, so the PySpark pin
+(4.2.x) stays.

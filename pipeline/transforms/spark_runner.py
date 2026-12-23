@@ -92,6 +92,18 @@ class Target:
             df.write.mode(mode).parquet(self.name(layer, table))
 
 
+def _current_conf(spark, key: str) -> str:
+    """The session's value for `key`, or "its default" when it cannot be read.
+
+    Spark Connect validates a get-with-default value against the key's allowed values, so
+    a placeholder such as "default" can itself raise; read the plain value instead.
+    """
+    try:
+        return str(spark.conf.get(key))
+    except Exception:  # noqa: BLE001 - only used for a log line
+        return "its default"
+
+
 class SparkBuild:
     def __init__(self, spark, target: Target, sql_dir: Path = SQL_DIR):
         self.spark, self.target, self.sql_dir = spark, target, sql_dir
@@ -100,8 +112,9 @@ class SparkBuild:
                 if spark.conf.get(key, None) != value:
                     spark.conf.set(key, value)
             except Exception as exc:  # some serverless runtimes refuse session configs
-                print(f"note: could not set {key}={value} ({type(exc).__name__}); "
-                      f"using {spark.conf.get(key, 'default')}")
+                print(f"note: could not set {key}={value} ({type(exc).__name__}: "
+                      f"{str(exc).splitlines()[0][:200] if str(exc) else ''}); "
+                      f"using {_current_conf(spark, key)}")
 
     def sql(self, name: str) -> str:
         return (self.sql_dir / f"{name}.sql").read_text()
