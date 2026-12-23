@@ -15,6 +15,11 @@ dependencies = [
 
 [project.scripts]
 axis-pipeline = "axis_pipeline.cli:main"
+axis-pipeline-spark = "axis_pipeline.cli:spark_main"
+
+[project.optional-dependencies]
+# Databricks provides Spark; install this extra to run axis-pipeline-spark locally (needs Java 17 or 21).
+spark = ["pyspark>=4.2,<4.3"]
 
 [dependency-groups]
 dev = [
@@ -43,6 +48,7 @@ packages = [
 
 [tool.setuptools.package-data]
 "axis_pipeline.transforms" = ["sql/*.sql"]
+# config/ (outside this folder) is copied into axis_pipeline/_config by setup.py when the wheel is built.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

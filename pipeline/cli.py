@@ -65,5 +65,33 @@ def main(argv: list[str] | None = None) -> int:
     return status
 
 
+def spark_main(argv: list[str] | None = None) -> int:
+    """`axis-pipeline-spark build`: the same build on Spark, as the Databricks job runs it."""
+    parser = argparse.ArgumentParser(prog="axis-pipeline-spark")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("build", help="build silver and gold from the bronze files in --lake with Spark")
+    p.add_argument("--lake", type=Path, required=True,
+                   help="bronze lake folder, e.g. /Volumes/axis/bronze/raw on Databricks")
+    target = p.add_mutually_exclusive_group()
+    target.add_argument("--catalog", help="write Delta tables <catalog>.silver.* and <catalog>.gold.exposure")
+    target.add_argument("--output", type=Path, help="write Parquet here instead (default <lake>/spark)")
+    args = parser.parse_args(argv)
+
+    from axis_pipeline.transforms import spark_runner
+
+    started = time.perf_counter()
+    if args.catalog:
+        from pyspark.sql import SparkSession
+
+        spark = SparkSession.builder.getOrCreate()  # the job's own session on Databricks
+    else:
+        spark = spark_runner.local_session()
+    result = spark_runner.build(args.lake, spark, output=args.output, catalog=args.catalog)
+    print(result.report())
+    where = f"catalog {args.catalog}" if args.catalog else f"{args.output or args.lake / 'spark'}"
+    print(f"done in {time.perf_counter() - started:.1f}s (lake: {args.lake}, tables: {where})")
+    return 0
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -44,7 +44,13 @@ SILVER_VIEWS = ("dim_country", "dim_country_rejects", "dim_commodity", "trade_ty
 
 def local_session(app: str = "axis-pipeline"):
     """A small local Spark session for tests and local builds."""
+    import os
+    import sys
+
     from pyspark.sql import SparkSession
+
+    # Workers must run the driver's Python, not whatever `python3` is first on PATH.
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
 
     builder = (SparkSession.builder.master("local[2]").appName(app)
                .config("spark.ui.enabled", "false")
@@ -90,7 +96,12 @@ class SparkBuild:
     def __init__(self, spark, target: Target, sql_dir: Path = SQL_DIR):
         self.spark, self.target, self.sql_dir = spark, target, sql_dir
         for key, value in SPARK_CONF.items():
-            spark.conf.set(key, value)
+            try:
+                if spark.conf.get(key, None) != value:
+                    spark.conf.set(key, value)
+            except Exception as exc:  # some serverless runtimes refuse session configs
+                print(f"note: could not set {key}={value} ({type(exc).__name__}); "
+                      f"using {spark.conf.get(key, 'default')}")
 
     def sql(self, name: str) -> str:
         return (self.sql_dir / f"{name}.sql").read_text()

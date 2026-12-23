@@ -37,6 +37,11 @@ dependencies = [
     { name = "pyyaml" },
 ]
 
+[package.optional-dependencies]
+spark = [
+    { name = "pyspark" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "pyspark" },
@@ -53,8 +58,10 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "pyarrow", specifier = ">=17" },
     { name = "pydantic", specifier = ">=2.8" },
+    { name = "pyspark", marker = "extra == 'spark'", specifier = ">=4.2,<4.3" },
     { name = "pyyaml", specifier = ">=6" },
 ]
+provides-extras = ["spark"]
 
 [package.metadata.requires-dev]
 dev = [

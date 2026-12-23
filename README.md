@@ -39,6 +39,11 @@ Work is planned phase by phase as OpenSpec changes in `openspec/changes/`.
    needs Java 17 or 21; without one they skip with a message. On macOS:
    `brew install openjdk@17` (found automatically), or set `AXIS_SPARK_JAVA_HOME`. Use
    `uv run pytest -m "not spark"` for the fast run. CI runs them in the `parity` job.
+
+   To build the same tables with Spark (as the Databricks job does), writing Parquet under
+   `<lake>/spark/`: `uv run axis-pipeline-spark build --lake ../data/lake/sample`. The job
+   runs the wheel from `uv build --wheel`, which carries `config/` inside it, with
+   `--catalog axis` to write Delta tables instead.
 4. To inspect a table:
    ```bash
    uv run python -c "import duckdb; print(duckdb.sql(\"from '../data/lake/sample/silver/fact_trade/data.parquet' limit 10\"))"

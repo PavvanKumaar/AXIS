@@ -62,3 +62,13 @@ jobs:
         env:
           AXIS_SPARK_JAVA_HOME: ${{ env.JAVA_HOME }}
         run: uv run pytest -m spark -v
+
+      - name: Wheel runs the Spark build from an installed copy outside the repo
+        run: |
+          uv build --wheel -o "$RUNNER_TEMP/dist"
+          uv run axis-pipeline ingest --sample --lake "$RUNNER_TEMP/lake"
+          uv venv -p 3.12 "$RUNNER_TEMP/venv"
+          VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip install "$(ls "$RUNNER_TEMP"/dist/*.whl)[spark]"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/axis-pipeline-spark" build --lake "$RUNNER_TEMP/lake" --output "$RUNNER_TEMP/out" | tee build.txt
+          grep -q "gold_exposure .* 180 rows" build.txt
