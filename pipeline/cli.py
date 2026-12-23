@@ -52,7 +52,14 @@ def main(argv: list[str] | None = None) -> int:
                        help="download the BACI release again even if it has already landed")
         if name == "build":
             p.add_argument("--no-ingest", action="store_true", help="rebuild silver from bronze only")
+    p = sub.add_parser("sync", help="scheduled run: fetch what is new, upload it to the "
+                       "Databricks volume and run axis-trade-build (needs a fresh --lake)")
+    p.add_argument("--lake", type=Path, required=True, help="an empty directory for this run")
+    p.add_argument("--periods", help="Comtrade months, e.g. 2024-01:2024-06 (default: last 12)")
+    p.add_argument("--release", help="BACI release id (default: config/sources.yaml)")
     args = parser.parse_args(argv)
+    if args.command == "sync":
+        return _sync(args)
 
     lake = args.lake or default_lake(args.sample)
     sources = list(SOURCES) if args.source == "all" else [args.source]
@@ -68,6 +75,26 @@ def main(argv: list[str] | None = None) -> int:
         print(build_silver(lake).report())
     print(f"done in {time.perf_counter() - started:.1f}s (lake: {lake})")
     return status
+
+
+def _sync(args) -> int:
+    from axis_pipeline.sync.databricks_upload import MissingSecretError, sync
+
+    started = time.perf_counter()
+
+    def ingest(lake: Path) -> dict[str, str]:
+        result = run_ingest(lake, list(SOURCES), periods=_periods(args.periods), release=args.release)
+        _print_ingest(result)
+        return result.failures
+
+    try:
+        result = sync(args.lake, ingest)
+    except MissingSecretError as exc:
+        print(f"FAILED: {exc}", file=sys.stderr)
+        return 1
+    print(result.report(), file=sys.stdout if result.ok else sys.stderr)
+    print(f"done in {time.perf_counter() - started:.1f}s (lake: {args.lake})")
+    return 0 if result.ok else 1
 
 
 def spark_main(argv: list[str] | None = None) -> int:

@@ -107,7 +107,9 @@ same SQL as the local build through Spark and writes Delta tables to `axis.silve
    databricks bundle deploy
    ```
    The job has no schedule. It needs raw files on the volume before its first run; the
-   `trade-ingest` workflow uploads them. After an upload you can also start it by hand with
+   `trade-ingest` workflow uploads them with `axis-pipeline sync --lake <empty dir>`, which
+   copies the volume's manifest, fetches only what is new, uploads it (manifest last) and
+   runs the job. You can run the same command locally with the three secrets exported. After an upload you can also start it by hand with
    `databricks bundle run axis_trade_build`. Results appear in Catalog Explorer under `axis`.
 6. **Add the GitHub secrets.** In the repository, open **Settings**, **Secrets and variables**,
    **Actions**, and add `DATABRICKS_HOST`, `DATABRICKS_TOKEN` and `COMTRADE_API_KEY`, or run

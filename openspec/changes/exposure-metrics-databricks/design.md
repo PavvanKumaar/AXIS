@@ -88,13 +88,13 @@ A new `transforms/spark_runner.py` does the engine-specific work that the DuckDB
 ### 10. trade-ingest workflow
 Steps:
 1. Check that the secrets are present.
-2. Download `_manifest.jsonl` from the volume into a fresh runner-local lake, using the Files API via `databricks-sdk`.
+2. Download `_manifest.jsonl` from the volume into a fresh runner-local lake, using the Files API.
 3. Run `axis-pipeline ingest --source all`. The manifest-based skipping now covers BACI (§11) and Comtrade revisions (§5). Bodies are validated before they are landed.
 4. Upload the bronze files whose paths are not in the remote manifest, then the merged manifest last, so a half-finished upload never advertises missing files.
 5. If anything was uploaded, run `axis-trade-build` and wait.
 6. Exit non-zero if ingest reported a failure (including a failed validation) or the job failed.
 
-The cron is `0 3 5 * *` (the 5th of each month, after Comtrade's usual monthly releases), plus `workflow_dispatch` with optional `periods` and `release` inputs. Upload and trigger are a small module, `pipeline/sync/databricks_upload.py`, tested with respx against the Files and Jobs API shapes.
+The cron is `0 3 5 * *` (the 5th of each month, after Comtrade's usual monthly releases), plus `workflow_dispatch` with optional `periods` and `release` inputs. Upload and trigger are a small module, `pipeline/sync/databricks_upload.py`, run as `axis-pipeline sync --lake <fresh dir>`. It calls the Files API (`/api/2.0/fs/files`) and Jobs API (`/api/2.2/jobs/...`) directly with httpx rather than through `databricks-sdk`: the SDK uses `requests`, which respx cannot mock, and httpx is already the pipeline's HTTP client. So `databricks-sdk` is not a dependency (it was used only by hand in the spike).
 
 ### 11. BACI skip when already landed
 `fetch_baci` gains a pre-check: if the manifest already has a `release_zip` for that release, it skips with a message and lands nothing. This is new behaviour inside the existing fetcher, needed so the scheduled run doesn't move 2 GB every month. `axis-pipeline ingest --force` keeps the old behaviour for deliberate re-downloads.
