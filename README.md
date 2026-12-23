@@ -9,6 +9,7 @@ Work is planned phase by phase as OpenSpec changes in `openspec/changes/`.
 | --- | --- | --- |
 | `pipeline/` | Python 3.12 package `axis_pipeline`: trade ingestion, silver tables, later metrics and sync | phase 1 onward |
 | `config/` | Watched HS6 codes, country metadata, HS concordance, source settings | phase 1 |
+| `databricks/` | One-time workspace setup SQL; the job itself is `databricks.yml` at the root | phase 2 |
 | `data/samples/` | Small synthetic fixtures in the real source formats, for tests and offline runs | phase 1 |
 | `api/` | FastAPI service | phase 4 |
 | `web/` | Next.js app | phase 5 |
@@ -71,3 +72,47 @@ Add a line to `config/commodities.yaml`, for example
 HS2017 code, and the group is `oils`, `pharma` or `chips`. Add its HS2022 equivalent to
 `config/hs22_to_hs17.csv`, then rerun `axis-pipeline build`. To use the code in the samples,
 add sample rows for it under `data/samples/` as well.
+
+## Databricks setup
+
+The production build runs on Databricks Free Edition as the job `axis-trade-build`
+(`databricks.yml`). Each month the `trade-ingest` GitHub Actions workflow fetches new data,
+uploads the raw files to the volume `axis.bronze.raw` and starts the job. The job runs the
+same SQL as the local build through Spark and writes Delta tables to `axis.silver.*` and
+`axis.gold.exposure`. You set this up once.
+
+1. **Create a workspace.** Sign up for [Databricks Free Edition](https://www.databricks.com/learn/free-edition).
+   Your workspace address (the browser URL up to the end of the domain, for example
+   `https://dbc-a1b2c3d4-e5f6.cloud.databricks.com`, without `/browse` or `?o=...`) is
+   `DATABRICKS_HOST`.
+2. **Create a token.** In the workspace, open your avatar, then **Settings**, **Developer**,
+   **Access tokens**, **Generate new token**. Give it a lifetime of 90 days or less and the
+   scopes for jobs, files and Unity Catalog (not read-only, because the workflow uploads files
+   and starts runs). Copy it at once: Databricks shows it only once. This is `DATABRICKS_TOKEN`.
+3. **Create the catalog, schemas and volume.** Open the **SQL editor**, paste
+   [`databricks/setup.sql`](databricks/setup.sql) and run it. It creates the catalog `axis`,
+   the schemas `bronze`, `silver` and `gold`, and the volume `axis.bronze.raw`, and it is safe
+   to run again. The job never creates these itself.
+4. **Install the Databricks CLI** (tested with v1.33.0), for example
+   `brew tap databricks/tap && brew install databricks`. Add the host and token to your
+   gitignored `.env` (see `.env.example`), or sign in through the browser with
+   `databricks auth login --host <DATABRICKS_HOST>` instead of using the token locally.
+5. **Deploy the job** from the repo root. `deploy` builds the wheel with `uv build --wheel`
+   (so `uv` must be on your PATH), uploads it and creates or updates the job:
+   ```bash
+   set -a; source .env; set +a
+   databricks bundle validate
+   databricks bundle deploy
+   ```
+   The job has no schedule. It needs raw files on the volume before its first run; the
+   `trade-ingest` workflow uploads them. After an upload you can also start it by hand with
+   `databricks bundle run axis_trade_build`. Results appear in Catalog Explorer under `axis`.
+6. **Add the GitHub secrets.** In the repository, open **Settings**, **Secrets and variables**,
+   **Actions**, and add `DATABRICKS_HOST`, `DATABRICKS_TOKEN` and `COMTRADE_API_KEY`, or run
+   `gh secret set <NAME>` for each one and paste the value when asked. The workflow reads them
+   only from there and stops, naming the secret, if one is missing. Never commit them.
+
+**Free Edition quota.** Free Edition is serverless only and has a fair-use daily compute quota:
+if a day's use goes over it, compute stops until the next day. AXIS stays well inside it. The
+job builds only the watched codes, the BACI extract runs only when a new release lands, and
+the workflow runs once a month. If a run is cut off, run the job again the next day.
