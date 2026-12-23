@@ -38,7 +38,7 @@
 
 - [x] 4.1 Spike in the user's Free Edition workspace before any bundle or upload code: deploy a one-task serverless bundle that prints the Spark version, upload a file to a Unity Catalog volume with `databricks-sdk` (Files API), and trigger and wait for the job through the Jobs API from a local shell; verify all three work and record the result and Spark version in `docs/databricks-spike.md`. If any fails, revise design §9 before continuing
 - [x] 4.2 Add `axis-pipeline-spark build --lake <path> --catalog <name>` as an entry point and package `config/` into the wheel; verify the built wheel runs the sample build from an installed copy outside the repo
-- [ ] 4.3 Add `databricks.yml` (bundle with the `axis-trade-build` serverless wheel task, no schedule, host and token from the environment) and `databricks/setup.sql` (catalog `axis`, schemas, volume `axis.bronze.raw`); verify `databricks bundle validate` passes
+- [x] 4.3 Add `databricks.yml` (bundle with the `axis-trade-build` serverless wheel task, no schedule, host and token from the environment) and `databricks/setup.sql` (catalog `axis`, schemas, volume `axis.bronze.raw`); verify `databricks bundle validate` passes
 - [ ] 4.4 Write the README "Databricks setup" section (create the Free Edition workspace, the token, run `setup.sql`, `databricks bundle deploy`, the GitHub secrets, and the fair-use quota note); verify by following it on a clean checkout
 - [ ] 4.5 With the user's workspace: deploy, upload the sample lake to the volume, run the job, and compare `axis.gold.exposure` and `axis.silver.fact_trade_version` with the local sample build row by row; adjust the PySpark pin if the runtime's Spark version differs from the spike's record
 

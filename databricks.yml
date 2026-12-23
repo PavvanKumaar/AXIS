@@ -1,0 +1,71 @@
+# Databricks Asset Bundle for AXIS (Phase 2, design §9).
+#
+# One job, axis-trade-build: a serverless Python wheel task that runs the
+# shared silver/gold SQL through spark.sql and writes Delta tables to the
+# `axis` catalog, reading raw files from the volume /Volumes/axis/bronze/raw.
+#
+# The workspace host and token come from the environment
+# (DATABRICKS_HOST, DATABRICKS_TOKEN) and are never written here.
+# The catalog, schemas and volume are created once by databricks/setup.sql.
+#
+#   databricks bundle validate
+#   databricks bundle deploy
+#   databricks bundle run axis_trade_build
+bundle:
+  name: axis
+
+# Only the setup SQL is synced to the workspace; the job needs nothing but
+# the wheel, which is uploaded as an artifact.
+sync:
+  paths:
+    - ./databricks
+
+artifacts:
+  axis_pipeline:
+    type: whl
+    path: ./pipeline
+    # The wheel must be built from the checkout: setup.py copies ../config
+    # into the package.
+    build: uv build --wheel --out-dir dist
+    files:
+      - source: ./pipeline/dist/axis_pipeline-*.whl
+
+targets:
+  # No `mode: development`, so the job keeps its plain name, which the
+  # trade-ingest workflow looks up when it triggers a run.
+  default:
+    default: true
+    presets:
+      # A new version string per deploy, so serverless never reuses a
+      # cached wheel with the same version.
+      artifacts_dynamic_version: true
+
+resources:
+  jobs:
+    axis_trade_build:
+      name: axis-trade-build
+      description: >-
+        Builds AXIS silver and gold Delta tables in the axis catalog from the
+        raw files on /Volumes/axis/bronze/raw. No schedule: the trade-ingest
+        GitHub Actions workflow triggers it after an upload.
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: build
+          environment_key: axis
+          python_wheel_task:
+            package_name: axis_pipeline
+            entry_point: axis-pipeline-spark
+            parameters:
+              - build
+              - --lake
+              - /Volumes/axis/bronze/raw
+              - --catalog
+              - axis
+      environments:
+        - environment_key: axis
+          spec:
+            # Version 4 is Python 3.12 with Spark 4.2 (docs/databricks-spike.md);
+            # version 2 is Python 3.11 and cannot install the wheel.
+            environment_version: "4"
+            dependencies:
+              - ./pipeline/dist/axis_pipeline-*.whl
