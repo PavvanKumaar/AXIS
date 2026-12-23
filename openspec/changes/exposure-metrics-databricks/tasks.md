@@ -44,7 +44,7 @@
 
 ## 5. Scheduled trade workflow
 
-- [ ] 5.1 Make `fetch_baci` skip a release already in the manifest, with `axis-pipeline ingest --force` to re-download; verify tests for the skip and the force
+- [x] 5.1 Make `fetch_baci` skip a release already in the manifest, with `axis-pipeline ingest --force` to re-download; verify tests for the skip and the force
 - [ ] 5.2 Implement `pipeline/sync/databricks_upload.py`: download the remote manifest, upload new bronze files then the manifest, trigger `axis-trade-build` and wait; verify respx tests for nothing new (no upload, no trigger), new files (manifest uploaded last), a revised Comtrade month (new file uploaded, job triggered), a failed validation (file not uploaded, not in the uploaded manifest), a job failure (non-zero exit with the run URL) and missing secrets (fails naming the secret before fetching)
 - [ ] 5.3 Add `.github/workflows/trade-ingest.yml` (cron `0 3 5 * *` plus `workflow_dispatch` with `periods` and `release` inputs, secrets only from GitHub, ingest or validation failures still upload the rest and fail the run); verify with `actionlint` and a dispatch run after task 4.5
 - [ ] 5.4 After task 4.5, run the workflow manually once with live data and check that `axis.gold.exposure` matches a local live build, that the data year is V202601's 2024, and that the reject report's value column is plausible

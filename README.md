@@ -54,6 +54,8 @@ Work is planned phase by phase as OpenSpec changes in `openspec/changes/`.
 
 - **BACI** (CEPII) needs no key. `uv run axis-pipeline ingest --source baci` streams the release
   zip (about 2 GB) set by `baci.current_release` in `config/sources.yaml` into `data/lake/live/`.
+  A release that has already landed is skipped, so re-running is cheap; add `--force` to
+  download it again.
 - **UN Comtrade** needs a free subscription key from <https://comtradedeveloper.un.org/>. Copy
   `.env.example` to `.env`, which is gitignored, and set `COMTRADE_API_KEY`. Export it before you
   run anything, for example `set -a; source ../.env; set +a`. In GitHub Actions, store it as a

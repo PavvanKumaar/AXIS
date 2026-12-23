@@ -136,7 +136,8 @@ def test_rows_trace_to_one_landed_file(sample_lake):
 def test_rerun_keeps_row_count_and_earliest_ingested_at(lake):
     run_ingest(lake, ["baci", "comtrade"], sample=True, now=at("2026-02-01T06:00:00"))
     first = build_silver(lake).rows
-    run_ingest(lake, ["baci", "comtrade"], sample=True, now=at("2026-03-01T06:00:00"))
+    # force: land a second copy of the same BACI release (a re-run would otherwise skip it)
+    run_ingest(lake, ["baci", "comtrade"], sample=True, now=at("2026-03-01T06:00:00"), force=True)
     second = build_silver(lake)
     # Identical data adds no versions, no facts and no rejects.
     assert first == second.rows

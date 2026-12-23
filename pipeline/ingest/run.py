@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 from axis_pipeline.config import load_commodities, load_hs_map, load_sources
-from axis_pipeline.ingest.baci import fetch_baci
+from axis_pipeline.ingest.baci import fetch_baci, landed_release
 from axis_pipeline.ingest.bronze import BronzeWriter, LandedFile
 from axis_pipeline.ingest.comtrade import fetch_comtrade
 from axis_pipeline.ingest.samples import (
@@ -27,6 +27,7 @@ class IngestResult:
     run_id: str
     landed: dict[str, list[LandedFile]] = field(default_factory=dict)
     failures: dict[str, str] = field(default_factory=dict)
+    skipped: dict[str, str] = field(default_factory=dict)  # source -> why nothing was fetched
 
     @property
     def ok(self) -> bool:
@@ -50,6 +51,7 @@ def run_ingest(
     api_key: str | None = None,
     periods: list[str] | None = None,
     release: str | None = None,
+    force: bool = False,
     sleep=None,
 ) -> IngestResult:
     cfg = load_sources()
@@ -71,7 +73,14 @@ def run_ingest(
     for source in sources:
         try:
             if source == "baci":
-                landed = [fetch_baci(client, writer, release, cfg.baci_url(release), sleep=sleep)]
+                got = fetch_baci(client, writer, release, cfg.baci_url(release), force=force, sleep=sleep)
+                landed = [got] if got else []
+                if got is None:
+                    entry = landed_release(writer, release)
+                    result.skipped[source] = (
+                        f"release {release} already landed ({entry['path']}); "
+                        "use --force to download it again"
+                    )
             elif source == "comtrade":
                 landed = fetch_comtrade(
                     client, writer,

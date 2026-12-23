@@ -28,6 +28,8 @@ def _print_ingest(result: IngestResult) -> None:
     print(f"run {result.run_id}")
     for source, files in result.landed.items():
         print(f"  {source}: landed {len(files)} file(s)")
+        if source in result.skipped:
+            print(f"    skipped: {result.skipped[source]}")
         for f in files:
             print(f"    {f.entry['path']}  sha256={f.sha256[:12]}")
     for source, error in result.failures.items():
@@ -46,6 +48,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--lake", type=Path, help="lake directory (default data/lake/live or /sample)")
         p.add_argument("--periods", help="Comtrade months, e.g. 2024-01:2024-06")
         p.add_argument("--release", help="BACI release id, e.g. V202601")
+        p.add_argument("--force", action="store_true",
+                       help="download the BACI release again even if it has already landed")
         if name == "build":
             p.add_argument("--no-ingest", action="store_true", help="rebuild silver from bronze only")
     args = parser.parse_args(argv)
@@ -56,7 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     status = 0
     if not getattr(args, "no_ingest", False):
         result = run_ingest(lake, sources, sample=args.sample,
-                            periods=_periods(args.periods), release=args.release)
+                            periods=_periods(args.periods), release=args.release,
+                            force=args.force)
         _print_ingest(result)
         status = 0 if result.ok else 1
     if args.command == "build":

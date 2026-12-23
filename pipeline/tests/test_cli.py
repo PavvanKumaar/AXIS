@@ -36,3 +36,22 @@ def test_sample_ingest_succeeds(lake):
     kinds = sorted((e["source"], e["kind"]) for e in read_manifest(lake))
     assert kinds == [("baci", "release_zip"), ("comtrade", "availability"),
                      ("comtrade", "availability"), ("comtrade", "data"), ("comtrade", "data")]
+
+
+@respx.mock
+def test_rerun_skips_landed_baci_and_force_downloads_it(lake, capsys):
+    route = respx.get(BACI_URL).mock(return_value=httpx.Response(200, content=baci_zip_bytes()))
+    release = load_sources().baci_release
+    assert main(["ingest", "--source", "baci", "--lake", str(lake)]) == 0
+    capsys.readouterr()
+
+    assert main(["ingest", "--source", "baci", "--lake", str(lake)]) == 0
+    out = capsys.readouterr().out
+    assert "baci: landed 0 file(s)" in out
+    assert f"skipped: release {release} already landed" in out and "--force" in out
+    assert route.call_count == 1
+
+    assert main(["ingest", "--source", "baci", "--lake", str(lake), "--force"]) == 0
+    assert "baci: landed 1 file(s)" in capsys.readouterr().out
+    assert route.call_count == 2
+    assert len([e for e in read_manifest(lake) if e["source"] == "baci"]) == 2
