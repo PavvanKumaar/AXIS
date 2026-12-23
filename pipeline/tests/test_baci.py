@@ -92,3 +92,52 @@ def test_corrupted_member_fails_the_crc_check(tmp_path, lake):
     path.write_bytes(bytes(data))
     with pytest.raises(InvalidBody, match="failed its integrity check"):
         validate.zip_file(path, what="BACI V202601")
+
+
+# -- skip a release that has already landed (Phase 2 task 5.1) --------------------------
+
+
+@respx.mock
+def test_landed_release_is_skipped_without_a_request(tmp_path, lake):
+    route = respx.get(URL).mock(return_value=httpx.Response(200, content=tiny_zip(tmp_path)))
+    with httpx.Client() as client:
+        first = fetch_baci(client, BronzeWriter(lake, run_id="r1"), "V202601", URL)
+        again = fetch_baci(client, BronzeWriter(lake, run_id="r2"), "V202601", URL)
+    assert first is not None and again is None
+    assert route.call_count == 1
+    assert len(read_manifest(lake)) == 1
+
+
+@respx.mock
+def test_force_downloads_a_landed_release_again(tmp_path, lake):
+    route = respx.get(URL).mock(return_value=httpx.Response(200, content=tiny_zip(tmp_path)))
+    with httpx.Client() as client:
+        fetch_baci(client, BronzeWriter(lake, run_id="r1"), "V202601", URL)
+        again = fetch_baci(client, BronzeWriter(lake, run_id="r2"), "V202601", URL, force=True)
+    assert again is not None and again.entry["run_id"] == "r2"
+    assert route.call_count == 2
+    assert [e["run_id"] for e in read_manifest(lake)] == ["r1", "r2"]
+
+
+@respx.mock
+def test_another_release_is_not_skipped(tmp_path, lake):
+    other = URL.replace("V202601", "V202501")
+    respx.get(URL).mock(return_value=httpx.Response(200, content=tiny_zip(tmp_path)))
+    route = respx.get(other).mock(return_value=httpx.Response(200, content=tiny_zip(tmp_path)))
+    with httpx.Client() as client:
+        fetch_baci(client, BronzeWriter(lake, run_id="r1"), "V202601", URL)
+        landed = fetch_baci(client, BronzeWriter(lake, run_id="r2"), "V202501", other)
+    assert landed is not None and route.call_count == 1
+
+
+@respx.mock
+def test_truncated_download_is_fetched_again_next_run(tmp_path, lake):
+    payload = tiny_zip(tmp_path)
+    route = respx.get(URL).mock(side_effect=[httpx.Response(200, content=payload[: len(payload) // 2]),
+                                             httpx.Response(200, content=payload)])
+    with httpx.Client() as client:
+        with pytest.raises(InvalidBody):
+            fetch_baci(client, BronzeWriter(lake, run_id="r1"), "V202601", URL)
+        landed = fetch_baci(client, BronzeWriter(lake, run_id="r2"), "V202601", URL)
+    assert landed is not None and landed.path.read_bytes() == payload
+    assert route.call_count == 2

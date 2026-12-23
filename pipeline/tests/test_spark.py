@@ -135,3 +135,21 @@ def test_spark_runner_is_idempotent_and_appends_revisions(spark, tmp_path):
     idn = [r for r in spark_rows(spark, output, "silver", "fact_trade")
            if r["source"] == "comtrade" and r["exporter_iso3"] == "IDN" and r["hs6"] == "151110"]
     assert [r["value_usd"] for r in idn] == [12345.0]
+
+
+def test_spark_command_builds_parquet(spark, tmp_path, capsys):
+    from axis_pipeline.cli import spark_main
+
+    lake = tmp_path / "lake"
+    assert run_ingest(lake, ["baci", "comtrade"], sample=True, now=at("2026-02-01T06:00:00")).ok
+    assert spark_main(["build", "--lake", str(lake), "--output", str(tmp_path / "out")]) == 0
+    out = capsys.readouterr().out
+    assert "gold_exposure                   180 rows" in out
+    assert len(spark_rows(spark, tmp_path / "out", "gold", "gold_exposure")) == 180
+
+
+def test_spark_command_rejects_catalog_and_output_together(tmp_path):
+    from axis_pipeline.cli import spark_main
+
+    with pytest.raises(SystemExit):
+        spark_main(["build", "--lake", str(tmp_path), "--catalog", "axis", "--output", str(tmp_path)])

@@ -32,20 +32,20 @@
 - [x] 3.2 Implement `transforms/spark_runner.py` that registers the staging tables in Spark, runs the same SQL files through `spark.sql`, appends new rows to `fact_trade_version` and overwrites the derived tables, writing Parquet locally or Delta tables (`--catalog`); verify it builds the samples on local Spark
 - [x] 3.3 Write the parity test that compares every silver and gold table from both runners (including `fact_trade_version` and `fact_trade_reported_total`), sorted, within 1e-9, reporting the table and first differing row; verify it passes, and fails on a deliberately broken copy of one SQL file
 - [x] 3.4 Verify the Spark runner is idempotent: a second build with no new files keeps every table's rows and each version's `ingested_at`, and a build after a revised file appends a version without changing the earlier one
-- [ ] 3.5 Add a `parity` job to `ci.yml` (Java 17 via setup-java, `pytest -m spark`); verify it passes on the branch
+- [x] 3.5 Add a `parity` job to `ci.yml` (Java 17 via setup-java, `pytest -m spark`); verify it passes on the branch
 
 ## 4. Databricks job
 
 - [x] 4.1 Spike in the user's Free Edition workspace before any bundle or upload code: deploy a one-task serverless bundle that prints the Spark version, upload a file to a Unity Catalog volume with `databricks-sdk` (Files API), and trigger and wait for the job through the Jobs API from a local shell; verify all three work and record the result and Spark version in `docs/databricks-spike.md`. If any fails, revise design §9 before continuing
-- [ ] 4.2 Add `axis-pipeline-spark build --lake <path> --catalog <name>` as an entry point and package `config/` into the wheel; verify the built wheel runs the sample build from an installed copy outside the repo
-- [ ] 4.3 Add `databricks.yml` (bundle with the `axis-trade-build` serverless wheel task, no schedule, host and token from the environment) and `databricks/setup.sql` (catalog `axis`, schemas, volume `axis.bronze.raw`); verify `databricks bundle validate` passes
-- [ ] 4.4 Write the README "Databricks setup" section (create the Free Edition workspace, the token, run `setup.sql`, `databricks bundle deploy`, the GitHub secrets, and the fair-use quota note); verify by following it on a clean checkout
-- [ ] 4.5 With the user's workspace: deploy, upload the sample lake to the volume, run the job, and compare `axis.gold.exposure` and `axis.silver.fact_trade_version` with the local sample build row by row; adjust the PySpark pin if the runtime's Spark version differs from the spike's record
+- [x] 4.2 Add `axis-pipeline-spark build --lake <path> --catalog <name>` as an entry point and package `config/` into the wheel; verify the built wheel runs the sample build from an installed copy outside the repo
+- [x] 4.3 Add `databricks.yml` (bundle with the `axis-trade-build` serverless wheel task, no schedule, host and token from the environment) and `databricks/setup.sql` (catalog `axis`, schemas, volume `axis.bronze.raw`); verify `databricks bundle validate` passes
+- [x] 4.4 Write the README "Databricks setup" section (create the Free Edition workspace, the token, run `setup.sql`, `databricks bundle deploy`, the GitHub secrets, and the fair-use quota note); verify by following it on a clean checkout
+- [x] 4.5 With the user's workspace: deploy, upload the sample lake to the volume, run the job, and compare `axis.gold.exposure` and `axis.silver.fact_trade_version` with the local sample build row by row; adjust the PySpark pin if the runtime's Spark version differs from the spike's record
 
 ## 5. Scheduled trade workflow
 
-- [ ] 5.1 Make `fetch_baci` skip a release already in the manifest, with `axis-pipeline ingest --force` to re-download; verify tests for the skip and the force
-- [ ] 5.2 Implement `pipeline/sync/databricks_upload.py`: download the remote manifest, upload new bronze files then the manifest, trigger `axis-trade-build` and wait; verify respx tests for nothing new (no upload, no trigger), new files (manifest uploaded last), a revised Comtrade month (new file uploaded, job triggered), a failed validation (file not uploaded, not in the uploaded manifest), a job failure (non-zero exit with the run URL) and missing secrets (fails naming the secret before fetching)
+- [x] 5.1 Make `fetch_baci` skip a release already in the manifest, with `axis-pipeline ingest --force` to re-download; verify tests for the skip and the force
+- [x] 5.2 Implement `pipeline/sync/databricks_upload.py`: download the remote manifest, upload new bronze files then the manifest, trigger `axis-trade-build` and wait; verify respx tests for nothing new (no upload, no trigger), new files (manifest uploaded last), a revised Comtrade month (new file uploaded, job triggered), a failed validation (file not uploaded, not in the uploaded manifest), a job failure (non-zero exit with the run URL) and missing secrets (fails naming the secret before fetching)
 - [ ] 5.3 Add `.github/workflows/trade-ingest.yml` (cron `0 3 5 * *` plus `workflow_dispatch` with `periods` and `release` inputs, secrets only from GitHub, ingest or validation failures still upload the rest and fail the run); verify with `actionlint` and a dispatch run after task 4.5
 - [ ] 5.4 After task 4.5, run the workflow manually once with live data and check that `axis.gold.exposure` matches a local live build, that the data year is V202601's 2024, and that the reject report's value column is plausible
 

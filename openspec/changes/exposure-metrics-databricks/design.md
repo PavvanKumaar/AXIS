@@ -80,7 +80,7 @@ A new `transforms/spark_runner.py` does the engine-specific work that the DuckDB
 
 ### 9. Databricks layout, bundle and spike
 - **Spike first.** Free Edition's limitations page does not say whether Asset Bundles, Unity Catalog volumes, the Files API and job triggers through the Jobs API work. Before any bundle or upload code, a short spike in the user's workspace deploys a one-task bundle that prints the Spark version, uploads a file to a volume with `databricks-sdk`, and triggers and waits for the job. If one of these fails, the design is revised before tasks 4.2–4.5 and 5.x start.
-- Catalog `axis`, schemas `bronze`, `silver` and `gold`, and the volume `axis.bronze.raw`, which holds the same `source=/date=/run_id=` tree and `_manifest.jsonl` as the local lake. Paths are read from `/Volumes/axis/bronze/raw/`.
+- Catalog `axis`, schemas `bronze`, `silver` and `gold`, and the volume `axis.bronze.raw`, which holds the same `source=/date=/run_id=` tree and `_manifest.jsonl` as the local lake. The job is run with `--lake /Volumes/axis/bronze/raw`, so the lake's `bronze/` tree sits at `/Volumes/axis/bronze/raw/bronze/` (manifest paths are relative to the lake root). On serverless `spark.sql.timestampType` cannot be set, so Delta timestamp columns are `TIMESTAMP` (instants) read in a UTC session, where local Parquet has `TIMESTAMP_NTZ`; the values are equal (task 4.5).
 - `databricks.yml` (Asset Bundle) at the repo root defines one job, `axis-trade-build`, with a single serverless Python wheel task on serverless environment version 4 (Python 3.12, Spark 4.2; version 2 is Python 3.11 and cannot install the wheel). The task runs the entry point `axis-pipeline-spark build --lake /Volumes/axis/bronze/raw --catalog axis`. It is built from `pipeline/` as a wheel with `config/` packaged as data. The job has no schedule of its own: Actions triggers it.
 - Catalog, schemas and volume are created by a one-time `setup.sql`, documented in the README. They are not created by the job, because Free Edition permissions vary.
 - Gold table name: `axis.gold.exposure` (the `gold_` prefix is dropped inside the `gold` schema). Locally it stays `gold_exposure` Parquet under `data/lake/<mode>/gold/`.
@@ -88,13 +88,13 @@ A new `transforms/spark_runner.py` does the engine-specific work that the DuckDB
 ### 10. trade-ingest workflow
 Steps:
 1. Check that the secrets are present.
-2. Download `_manifest.jsonl` from the volume into a fresh runner-local lake, using the Files API via `databricks-sdk`.
+2. Download `_manifest.jsonl` from the volume into a fresh runner-local lake, using the Files API.
 3. Run `axis-pipeline ingest --source all`. The manifest-based skipping now covers BACI (§11) and Comtrade revisions (§5). Bodies are validated before they are landed.
 4. Upload the bronze files whose paths are not in the remote manifest, then the merged manifest last, so a half-finished upload never advertises missing files.
 5. If anything was uploaded, run `axis-trade-build` and wait.
 6. Exit non-zero if ingest reported a failure (including a failed validation) or the job failed.
 
-The cron is `0 3 5 * *` (the 5th of each month, after Comtrade's usual monthly releases), plus `workflow_dispatch` with optional `periods` and `release` inputs. Upload and trigger are a small module, `pipeline/sync/databricks_upload.py`, tested with respx against the Files and Jobs API shapes.
+The cron is `0 3 5 * *` (the 5th of each month, after Comtrade's usual monthly releases), plus `workflow_dispatch` with optional `periods` and `release` inputs. Upload and trigger are a small module, `pipeline/sync/databricks_upload.py`, run as `axis-pipeline sync --lake <fresh dir>`. It calls the Files API (`/api/2.0/fs/files`) and Jobs API (`/api/2.2/jobs/...`) directly with httpx rather than through `databricks-sdk`: the SDK uses `requests`, which respx cannot mock, and httpx is already the pipeline's HTTP client. So `databricks-sdk` is not a dependency (it was used only by hand in the spike).
 
 ### 11. BACI skip when already landed
 `fetch_baci` gains a pre-check: if the manifest already has a `release_zip` for that release, it skips with a message and lands nothing. This is new behaviour inside the existing fetcher, needed so the scheduled run doesn't move 2 GB every month. `axis-pipeline ingest --force` keeps the old behaviour for deliberate re-downloads.

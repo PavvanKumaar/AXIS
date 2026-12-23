@@ -19,7 +19,7 @@ import duckdb
 import httpx
 import pyarrow as pa
 from axis_pipeline.ingest import validate
-from axis_pipeline.ingest.bronze import BronzeWriter, LandedFile
+from axis_pipeline.ingest.bronze import BronzeWriter, LandedFile, read_manifest
 from axis_pipeline.ingest.http import check, with_retry
 
 YEAR_FILE = re.compile(r"^BACI_HS17_Y(\d{4})_(V\d+)\.csv$")
@@ -31,15 +31,35 @@ def zip_name(release: str) -> str:
     return f"BACI_HS17_{release}.zip"
 
 
+def landed_release(writer: BronzeWriter, release: str) -> dict | None:
+    """The newest manifest entry for this release's zip, or None if it has not landed.
+
+    Only zips that passed the archive check are in the manifest, so a truncated download
+    never counts as landed.
+    """
+    entries = [
+        e for e in read_manifest(writer.lake)
+        if e["source"] == "baci" and e.get("kind") == "release_zip" and e.get("release") == release
+    ]
+    return max(entries, key=lambda e: e["fetched_at"]) if entries else None
+
+
 def fetch_baci(
     client: httpx.Client,
     writer: BronzeWriter,
     release: str,
     url: str,
     *,
+    force: bool = False,
     sleep=None,
-) -> LandedFile:
-    """Stream the release zip into bronze as received, retrying the whole download on failure."""
+) -> LandedFile | None:
+    """Stream the release zip into bronze as received, retrying the whole download on failure.
+
+    A release already in the manifest is skipped (returns None, makes no request) unless
+    `force` is set: the zip is about 2 GB and a release never changes once published.
+    """
+    if not force and landed_release(writer, release):
+        return None
 
     def download() -> LandedFile:
         with client.stream("GET", url, timeout=httpx.Timeout(60.0, read=300.0)) as response:

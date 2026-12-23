@@ -18,8 +18,23 @@ def repo_root() -> Path:
     raise RuntimeError("cannot find the repo root (no config/commodities.yaml above the package)")
 
 
+PACKAGED_CONFIG = Path(__file__).resolve().parent / "_config"
+
+
 def config_dir() -> Path:
-    return repo_root() / "config"
+    """config/ of the repo checkout, else the copy packaged in the wheel (as on Databricks)."""
+    env = os.environ.get("AXIS_CONFIG_DIR")
+    if env:
+        return Path(env).resolve()
+    try:
+        return repo_root() / "config"
+    except RuntimeError:
+        if (PACKAGED_CONFIG / "commodities.yaml").is_file():
+            return PACKAGED_CONFIG
+        raise RuntimeError(
+            "cannot find config/: run from a repo checkout, install the wheel built with "
+            "`uv build --wheel` (it packages config/), or set AXIS_CONFIG_DIR"
+        ) from None
 
 
 def samples_dir() -> Path:

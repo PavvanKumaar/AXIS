@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.coverage
 *.egg-info/
 build/
 dist/
@@ -20,3 +21,6 @@ data/lake/
 .DS_Store
 .idea/
 .vscode/
+
+# Databricks bundle state
+.databricks/

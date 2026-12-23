@@ -44,7 +44,16 @@ SILVER_VIEWS = ("dim_country", "dim_country_rejects", "dim_commodity", "trade_ty
 
 def local_session(app: str = "axis-pipeline"):
     """A small local Spark session for tests and local builds."""
+    import os
+    import sys
+
+    from axis_pipeline.transforms.java import use_supported_java
     from pyspark.sql import SparkSession
+
+    # Workers must run the driver's Python, not whatever `python3` is first on PATH.
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    # And the JVM must be Java 17 or 21, not the newest Java on the machine.
+    use_supported_java()
 
     builder = (SparkSession.builder.master("local[2]").appName(app)
                .config("spark.ui.enabled", "false")
@@ -86,11 +95,29 @@ class Target:
             df.write.mode(mode).parquet(self.name(layer, table))
 
 
+def _current_conf(spark, key: str) -> str:
+    """The session's value for `key`, or "its default" when it cannot be read.
+
+    Spark Connect validates a get-with-default value against the key's allowed values, so
+    a placeholder such as "default" can itself raise; read the plain value instead.
+    """
+    try:
+        return str(spark.conf.get(key))
+    except Exception:  # noqa: BLE001 - only used for a log line
+        return "its default"
+
+
 class SparkBuild:
     def __init__(self, spark, target: Target, sql_dir: Path = SQL_DIR):
         self.spark, self.target, self.sql_dir = spark, target, sql_dir
         for key, value in SPARK_CONF.items():
-            spark.conf.set(key, value)
+            try:
+                if spark.conf.get(key, None) != value:
+                    spark.conf.set(key, value)
+            except Exception as exc:  # noqa: BLE001 - some serverless runtimes refuse session configs
+                print(f"note: could not set {key}={value} ({type(exc).__name__}: "
+                      f"{str(exc).splitlines()[0][:200] if str(exc) else ''}); "
+                      f"using {_current_conf(spark, key)}")
 
     def sql(self, name: str) -> str:
         return (self.sql_dir / f"{name}.sql").read_text()

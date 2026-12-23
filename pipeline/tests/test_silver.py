@@ -136,7 +136,8 @@ def test_rows_trace_to_one_landed_file(sample_lake):
 def test_rerun_keeps_row_count_and_earliest_ingested_at(lake):
     run_ingest(lake, ["baci", "comtrade"], sample=True, now=at("2026-02-01T06:00:00"))
     first = build_silver(lake).rows
-    run_ingest(lake, ["baci", "comtrade"], sample=True, now=at("2026-03-01T06:00:00"))
+    # force: land a second copy of the same BACI release (a re-run would otherwise skip it)
+    run_ingest(lake, ["baci", "comtrade"], sample=True, now=at("2026-03-01T06:00:00"), force=True)
     second = build_silver(lake)
     # Identical data adds no versions, no facts and no rejects.
     assert first == second.rows
@@ -211,7 +212,7 @@ def test_key_dropped_in_a_newer_copy_of_the_release(tmp_path, lake):
     full = sample_baci_dir(tmp_path / "full")
     land_baci(lake, full, now=at("2026-02-01T00:00:00"))
     build_silver(lake)
-    tha = dict(source="baci", exporter_iso3="THA", hs6="151110", period="2024")
+    tha = {"source": "baci", "exporter_iso3": "THA", "hs6": "151110", "period": "2024"}
     assert one(lake, **tha)
 
     trimmed = sample_baci_dir(tmp_path / "trimmed", drop=("2024", "764", "699", "151110"))

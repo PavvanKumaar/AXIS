@@ -1,0 +1,78 @@
+# Monthly trade ingest (Phase 2, design §10): fetch what is new from BACI and UN Comtrade,
+# upload it to the Databricks volume axis.bronze.raw, then run the axis-trade-build job and
+# wait for it. All of it is `axis-pipeline sync` (pipeline/sync/databricks_upload.py):
+# - it checks the three secrets before fetching and names any that is missing;
+# - it skips a BACI release and Comtrade months already on the volume;
+# - a source that fails (or fails validation) is not uploaded, the rest still are and the
+#   job still runs, and the run ends failed naming the source;
+# - a failed job fails the run with a link to the job run.
+name: trade-ingest
+
+on:
+  schedule:
+    - cron: "0 3 5 * *" # 03:00 UTC on the 5th, after Comtrade's usual monthly releases
+  workflow_dispatch:
+    inputs:
+      periods:
+        description: "Comtrade months, e.g. 2024-01:2024-06 or 2024-05,2024-06 (blank: the last 12)"
+        required: false
+        type: string
+      release:
+        description: "BACI release id, e.g. V202601 (blank: config/sources.yaml)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Never two runs at once: both would upload and trigger the same job.
+concurrency:
+  group: trade-ingest
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: fetch, upload and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: pipeline
+        # Explicit bash runs with -eo pipefail, so `| tee` cannot hide a failed sync.
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+
+      - name: Install (runtime dependencies only)
+        run: uv sync --locked --no-dev
+
+      - name: Fetch, upload to the volume and run axis-trade-build
+        env:
+          # Secrets come only from the repository's secret store and are never printed.
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          COMTRADE_API_KEY: ${{ secrets.COMTRADE_API_KEY }}
+          # Inputs pass through the environment, never into the script text.
+          PERIODS: ${{ inputs.periods }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          args=(sync --lake "$RUNNER_TEMP/lake")
+          if [ -n "$PERIODS" ]; then args+=(--periods "$PERIODS"); fi
+          if [ -n "$RELEASE" ]; then args+=(--release "$RELEASE"); fi
+          uv run --no-dev axis-pipeline "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/sync.log"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## trade-ingest"
+            echo '```'
+            tail -n 40 "$RUNNER_TEMP/sync.log" 2>/dev/null || echo "no log: the run stopped before sync"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
