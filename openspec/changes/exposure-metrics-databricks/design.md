@@ -96,6 +96,10 @@ Steps:
 
 The cron is `0 3 5 * *` (the 5th of each month, after Comtrade's usual monthly releases), plus `workflow_dispatch` with optional `periods` and `release` inputs. Upload and trigger are a small module, `pipeline/sync/databricks_upload.py`, run as `axis-pipeline sync --lake <fresh dir>`. It calls the Files API (`/api/2.0/fs/files`) and Jobs API (`/api/2.2/jobs/...`) directly with httpx rather than through `databricks-sdk`: the SDK uses `requests`, which respx cannot mock, and httpx is already the pipeline's HTTP client. So `databricks-sdk` is not a dependency (it was used only by hand in the spike).
 
+### 10a. BACI is seeded from a home connection
+
+The first live run (task 5.4) found that CEPII answers GitHub's runners with HTTP 403, while the same request from a home connection gets the zip. So BACI cannot be fetched from GitHub Actions. A release changes about once a year, when `baci.current_release` is edited by hand, so the release is seeded at that point by running `axis-pipeline sync` once from a home machine. The monthly run then skips BACI (§11) and never contacts CEPII. When CEPII refuses, the fetcher raises a `DownloadBlockedError` that says so and is not retried. If the volume holds no BACI release, sync still uploads Comtrade, does not start the job (it cannot build without a release) and fails the run, saying why. A self-hosted runner on a home machine could take over the whole run later; it is not set up, because the repository is public.
+
 ### 11. BACI skip when already landed
 `fetch_baci` gains a pre-check: if the manifest already has a `release_zip` for that release, it skips with a message and lands nothing. This is new behaviour inside the existing fetcher, needed so the scheduled run doesn't move 2 GB every month. `axis-pipeline ingest --force` keeps the old behaviour for deliberate re-downloads.
 

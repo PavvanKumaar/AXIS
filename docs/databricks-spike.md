@@ -72,6 +72,15 @@ Neither is used by the real pipeline, which uses catalog `axis` and volume `axis
 No change to the approach in design §9. Two details are now fixed: the job's environment
 version (4) and the PySpark pin (4.2.x). Both are recorded in design §8 and §9.
 
+## First live run (tasks 5.3 and 5.4, 2026-12-24)
+
+- **First dispatch:** failed at once, naming all three missing secrets. The repository had none yet. Nothing was fetched.
+- **Second dispatch:** Comtrade landed and uploaded (Nov 2025 to Aug 2026 plus availability files; Sep and Oct 2026 are not published yet). CEPII answered the runner with HTTP 403, so BACI failed. The job ran and failed with "no BACI release landed". From a home connection the same request returns the zip, so CEPII blocks cloud networks. See design.md §10a.
+- **Seeding run:** `axis-pipeline sync` from a Mac downloaded BACI V202601 (794,583,540 bytes), uploaded it and skipped the Comtrade files already on the volume. `axis-trade-build` succeeded in 145 s.
+- **Comparison:** the volume's files were copied into a fresh local lake (every sha256 checked) and built with DuckDB. All 9 tables match Databricks row for row: dim_country 237, dim_commodity 12, fact_trade and its version table 6,095, fact_export_supply and its version table 268,644, fact_trade_reported_total 120, rejects 2, gold exposure 3,619.
+- **Data:** BACI years 2017 to 2024 (V202601's last year is 2024). India's 2024 imports of the watched codes: chips $21.75bn, oils $15.61bn, pharma $2.01bn.
+- **Rejects (2):** BACI's "Europe EFTA, nes" aggregate (by design) and one Comtrade row from code 581, US Minor Outlying Islands, worth $240.14 in Feb 2026.
+
 ## First real run (task 4.5)
 
 Run on 23 December 2026 with the real bundle (`databricks.yml`, job `axis-trade-build`)
