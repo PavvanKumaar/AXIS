@@ -221,6 +221,11 @@ def run_job(client: httpx.Client, name: str = JOB_NAME, *, poll: float = 15.0,
         sleep(poll)
 
 
+def has_baci(lake: Path) -> bool:
+    """Whether the merged manifest (the volume's plus this run's) lists a BACI release zip."""
+    return any(e["source"] == "baci" and e.get("kind") == "release_zip" for e in read_manifest(lake))
+
+
 # -- whole run ------------------------------------------------------------------------------
 
 
@@ -261,7 +266,11 @@ def sync(lake: Path, ingest: Callable[[Path], Mapping[str, str]], *,
         result.ingest_failures = dict(ingest(lake))
         try:
             result.uploaded = upload_new(client, lake, remote, sleep=sleep)
-            if result.uploaded:
+            if result.uploaded and not has_baci(lake):
+                result.error = (f"no BACI release is on the volume yet, so {JOB_NAME} was not started "
+                                "(it builds from a BACI release); seed one from a home machine with "
+                                "`axis-pipeline sync` (README, Databricks setup)")
+            elif result.uploaded:
                 result.job = run_job(client, sleep=sleep, poll=poll, timeout=timeout)
         except RuntimeError as exc:  # DatabricksError, JobFailed, FetchError after retries
             result.error = str(exc)

@@ -176,3 +176,40 @@ def test_sync_needs_a_fresh_lake(tmp_path):
     with respx.mock(assert_all_called=False), workspace_client(HOST, "t") as client, \
             pytest.raises(RuntimeError, match="fresh lake"):
         download_manifest(client, lake)
+
+
+def blocked_baci_transport():
+    """The offline samples, except CEPII answers 403 as it does to GitHub's runners."""
+    samples = sample_transport()
+
+    def handler(request):
+        if "cepii.fr" in request.url.host:
+            return httpx.Response(403)
+        return samples.handle_request(request)
+    return httpx.MockTransport(handler)
+
+
+@respx.mock
+def test_no_baci_on_the_volume_uploads_comtrade_but_does_not_start_the_job(tmp_path, capsys):
+    ws = Workspace(respx, manifest=None)
+    result = sync(tmp_path / "lake", sample_ingest(transport=blocked_baci_transport()), env=ENV,
+                  sleep=no_sleep)
+    assert not result.ok
+    assert ws.uploaded() and not any("source=baci" in p for p in ws.uploaded())
+    assert ws.uploaded()[-1] == f"bronze/{MANIFEST}"
+    assert ws.run_now.call_count == 0
+    report = result.report()
+    assert "home connections" in report and "was not started" in report
+
+
+def test_baci_already_on_the_volume_lets_the_job_run_when_cepii_blocks(tmp_path):
+    def older_may(e):
+        if e["source"] == "comtrade" and e.get("kind") == "data" and e["period"] == "2023-05":
+            e["release"] = "2023-07-01T00:00:00"  # the volume holds an earlier release
+        return e
+    with respx.mock(assert_all_called=False) as mock:
+        ws = Workspace(mock, manifest=remote_manifest_from(tmp_path, older_may))
+        result = sync(tmp_path / "lake", sample_ingest(transport=blocked_baci_transport()),
+                      env=ENV, sleep=no_sleep, poll=0)
+    assert ws.run_now.call_count == 1
+    assert result.ok, result.report()  # the landed release is skipped, so CEPII is never asked

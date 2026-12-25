@@ -27,6 +27,10 @@ COUNTRY_FILE = re.compile(r"^country_codes_(V\d+)\.csv$")
 PRODUCT_FILE = re.compile(r"^product_codes_HS17_(V\d+)\.csv$")
 
 
+class DownloadBlockedError(RuntimeError):
+    """CEPII refused the download (HTTP 403). It blocks cloud networks such as GitHub's runners."""
+
+
 def zip_name(release: str) -> str:
     return f"BACI_HS17_{release}.zip"
 
@@ -56,13 +60,19 @@ def fetch_baci(
     """Stream the release zip into bronze as received, retrying the whole download on failure.
 
     A release already in the manifest is skipped (returns None, makes no request) unless
-    `force` is set: the zip is about 2 GB and a release never changes once published.
+    `force` is set: the zip is about 800 MB and a release never changes once published.
     """
     if not force and landed_release(writer, release):
         return None
 
     def download() -> LandedFile:
         with client.stream("GET", url, timeout=httpx.Timeout(60.0, read=300.0)) as response:
+            if response.status_code == 403:
+                raise DownloadBlockedError(
+                    f"CEPII refused BACI {release} (HTTP 403). It blocks cloud networks such as "
+                    "GitHub's runners but allows home connections: seed the release from your own "
+                    "machine with `axis-pipeline sync --lake <empty dir>` (README, Databricks setup)."
+                )
             check(response)
             return writer.land(
                 "baci",

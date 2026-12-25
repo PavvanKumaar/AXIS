@@ -137,6 +137,20 @@ them blank for the last 12 months and the configured release. The run fails, nam
 cause, if a secret is missing, a source fails or the job fails; whatever did land is still
 uploaded and built. GitHub only offers **Run workflow** once the file is on `main`.
 
+**BACI is seeded from your own machine.** CEPII refuses downloads from cloud networks such as
+GitHub's runners (HTTP 403) but allows home connections. So when you set a new
+`baci.current_release` in `config/sources.yaml` (about once a year), run this once from your
+own machine with `.env` filled in:
+
+```bash
+cd pipeline && uv run axis-pipeline sync --lake "$(mktemp -d)/lake"
+```
+
+It downloads the release (about 800 MB), uploads it with any new Comtrade months and runs the
+job. After that the monthly run skips BACI, because the release is already on the volume. Until
+it is seeded, the monthly run still uploads Comtrade but fails, saying so, and does not start the
+job.
+
 **Free Edition quota.** Free Edition is serverless only and has a fair-use daily compute quota:
 if a day's use goes over it, compute stops until the next day. AXIS stays well inside it. The
 job builds only the watched codes, the BACI extract runs only when a new release lands, and

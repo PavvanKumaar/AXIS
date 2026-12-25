@@ -3,7 +3,7 @@ import hashlib
 import httpx
 import pytest
 import respx
-from axis_pipeline.ingest.baci import extract_baci, fetch_baci
+from axis_pipeline.ingest.baci import DownloadBlockedError, extract_baci, fetch_baci
 from axis_pipeline.ingest.bronze import BronzeWriter, read_manifest
 from axis_pipeline.ingest.samples import baci_zip_bytes
 from axis_pipeline.ingest.validate import InvalidBody
@@ -141,3 +141,12 @@ def test_truncated_download_is_fetched_again_next_run(tmp_path, lake):
         landed = fetch_baci(client, BronzeWriter(lake, run_id="r2"), "V202601", URL)
     assert landed is not None and landed.path.read_bytes() == payload
     assert route.call_count == 2
+
+
+@respx.mock
+def test_a_403_says_cepii_blocks_the_network_and_is_not_retried(lake):
+    route = respx.get(URL).mock(return_value=httpx.Response(403))
+    with httpx.Client() as client, pytest.raises(DownloadBlockedError, match="home connections"):
+        fetch_baci(client, BronzeWriter(lake, run_id="r1"), "V202601", URL, sleep=lambda _: None)
+    assert route.call_count == 1
+    assert read_manifest(lake) == []
