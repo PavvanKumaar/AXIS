@@ -45,6 +45,23 @@ def comtrade_body(body: bytes, *, what: str, classification: str | None = None,
     return parsed
 
 
+def feature_collection(body: bytes, *, what: str) -> dict:
+    """The JSON parses and is a GeoJSON FeatureCollection with a `features` list (GDACS, USGS).
+
+    An empty `features` list is valid: it is a quiet window, not a failure."""
+    if not body:
+        raise InvalidBody(f"{what}: empty response body")
+    try:
+        parsed = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise InvalidBody(f"{what}: response is not valid JSON ({exc})") from exc
+    if not isinstance(parsed, dict) or parsed.get("type") != "FeatureCollection":
+        raise InvalidBody(f"{what}: response is not a GeoJSON FeatureCollection")
+    if not isinstance(parsed.get("features"), list):
+        raise InvalidBody(f"{what}: FeatureCollection has no features list")
+    return parsed
+
+
 def zip_file(path: Path, *, what: str) -> None:
     """Non-zero size and every member passes its CRC check."""
     if path.stat().st_size == 0:
