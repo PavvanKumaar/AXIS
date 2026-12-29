@@ -1,0 +1,119 @@
+# Event ingestion settings (openspec change event-ingestion, design §2-§7).
+# Every number and list here is an AXIS default chosen for scanning, not an official or
+# calibrated value. Edit and rerun the pipeline to see the effect. Unknown keys are rejected.
+
+# Fetch windows for USGS and GDELT come from the bronze manifest: the newest fetched_at of a
+# landed file for the source, minus overlap_hours. With no landed file, the window starts
+# first_lookback_days ago. AXIS defaults.
+window:
+  overlap_hours: 6
+  first_lookback_days: 7
+
+gdacs:
+  url: https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH
+  # Earthquake, tropical cyclone, flood, volcano, drought, wildfire.
+  event_types: [EQ, TC, FL, VO, DR, WF]
+  # GDACS returns only orange and red by default; AXIS asks for all three.
+  alert_levels: [green, orange, red]
+  # GDACS SEARCH filters by event date, so every run asks for the last window_days (design §2).
+  # AXIS default: long enough to catch new episodes of a long-running cyclone or flood.
+  window_days: 30
+
+usgs:
+  url: https://earthquake.usgs.gov/fdsnws/event/1/query
+  # AXIS default: M4.5+ is USGS's own "significant worldwide" feed threshold.
+  min_magnitude: 4.5
+
+gdelt:
+  url: https://api.gdeltproject.org/api/v2/doc/doc
+  # GDELT DOC artlist returns at most 250 records a call; a full page is reported as truncated.
+  max_records: 250
+  # GDELT asks for one request every few seconds and publishes no limit. AXIS default.
+  min_interval_seconds: 5
+  # Short queries, one call each (GDELT rejects long ones). Tuned live in task 1.4.
+  queries:
+    oils_policy: '("export ban" OR "export levy" OR "export duty" OR tariff OR "import duty") ("palm oil" OR "soybean oil" OR "sunflower oil" OR "edible oil")'
+    oils_supply: '(strike OR shortage OR blockade OR "port closure") ("palm oil" OR "soybean oil" OR "sunflower oil" OR "edible oil")'
+    pharma: '("export ban" OR tariff OR shortage OR "plant shutdown") (antibiotics OR paracetamol OR ibuprofen OR "pharmaceutical ingredients")'
+    chips: '("export control" OR "export ban" OR tariff OR shortage OR strike) (semiconductor OR semiconductors OR "memory chips")'
+    shipping: '("port strike" OR "port closure" OR blockade OR "shipping disruption") (cargo OR shipping OR freight)'
+  # Pre-filter: a headline needs a disruption keyword and a commodity or country keyword,
+  # matched by whole word or phrase, case-insensitive. AXIS defaults.
+  disruption_keywords:
+    - export ban
+    - export bans
+    - export restriction
+    - export restrictions
+    - export control
+    - export controls
+    - export levy
+    - export duty
+    - import ban
+    - import restriction
+    - import duty
+    - tariff
+    - tariffs
+    - quota
+    - embargo
+    - sanctions
+    - strike
+    - strikes
+    - port closure
+    - port closed
+    - blockade
+    - shortage
+    - shortages
+    - shutdown
+    - conflict
+    - war
+  # Commodity terms per watched group, added to the labels in commodities.yaml. AXIS defaults.
+  commodity_keywords:
+    oils: [palm oil, soybean oil, soyoil, sunflower oil, edible oil, vegetable oil, cooking oil, crude palm oil]
+    pharma: [antibiotic, antibiotics, penicillin, paracetamol, acetaminophen, ibuprofen, pharmaceutical, pharmaceuticals, drug ingredients]
+    chips: [semiconductor, semiconductors, chip, chips, chipmaker, microchip, memory chips, integrated circuits, foundry]
+  # Country names that are also common words or other places: they never count as the
+  # country keyword on their own (design Risks). AXIS default list.
+  ambiguous_country_names: [Georgia, Guinea, Jordan, Chad, Niger, Turkey, Dominica, Mali]
+  # Domains dropped before extraction (aggregators, press-release wires). Starts empty; tuned in task 1.4.
+  blocked_domains: []
+  # Kept articles per run, newest first. AXIS default, sized to the extractor cap.
+  max_kept_per_run: 300
+
+extract:
+  url: https://api.groq.com/openai/v1/chat/completions
+  # On Groq, strict json_schema output is documented only for the GPT-OSS models.
+  model: openai/gpt-oss-120b
+  # Read from this environment variable only, never from a file in the repo.
+  key_env: GROQ_API_KEY
+  # Prompt file pipeline/extract/prompts/<prompt>.md; its name is the prompt_version.
+  prompt: events_v1
+  # Articles per request. AXIS default.
+  batch_size: 10
+  # Request pacing and the daily stop. AXIS defaults, under Groq's free tier
+  # (30 requests a minute and 1,000 a day per the PRD; checked again in task 2.2).
+  requests_per_minute: 25
+  requests_per_day: 900
+  # Articles sent per run, oldest pending first, then new ones newest first. AXIS default.
+  max_articles_per_run: 300
+  # Tries per batch on a 429, a 5xx or a timeout. AXIS default.
+  max_tries: 4
+  # Articles older than this (by seen date) are no longer sent. AXIS default.
+  max_age_hours: 72
+
+dedup:
+  # A GDACS earthquake and a USGS quake merge within this great-circle distance and time gap.
+  # AXIS defaults.
+  distance_km: 100
+  window_hours: 72
+  # A policy event (export ban, import restriction, tariff) stays open this long for new
+  # status changes, until it is lifted. AXIS default.
+  policy_window_days: 180
+
+severity:
+  # GDACS alert level -> AXIS severity. AXIS default.
+  gdacs: {green: low, orange: medium, red: high}
+  # USGS PAGER alert -> AXIS severity, used when PAGER is not null. AXIS default.
+  pager: {green: low, yellow: medium, orange: high, red: high}
+  # Otherwise USGS magnitude: below medium is low, medium to below high is medium,
+  # high and above is high. AXIS default.
+  magnitude_bands: {medium: 6.0, high: 7.0}

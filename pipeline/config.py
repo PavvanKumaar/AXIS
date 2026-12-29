@@ -7,12 +7,12 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 import yaml
 from axis_pipeline.metrics.exposure import Thresholds
 from axis_pipeline.paths import config_dir
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 HS6 = re.compile(r"^\d{6}$")
 Group = Literal["oils", "pharma", "chips"]
@@ -136,3 +136,163 @@ def load_hs_map(directory: Path | None = None) -> list[dict[str, str]]:
 def load_aggregates(directory: Path | None = None) -> list[dict[str, str]]:
     """config/aggregate_codes.csv: numeric partner codes that are regions or totals, not countries."""
     return _read_csv("aggregate_codes.csv", directory)
+
+
+# --- Events (config/events.yaml, config/event_countries.csv) ---------------------------------
+
+Severity = Literal["low", "medium", "high"]
+GdacsType = Literal["EQ", "TC", "FL", "VO", "DR", "WF"]
+AlertLevel = Literal["green", "orange", "red"]
+PagerAlert = Literal["green", "yellow", "orange", "red"]
+PROMPT_NAME = re.compile(r"^events_v\d+$")
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class WindowConfig(_Strict):
+    overlap_hours: int = Field(ge=0)
+    first_lookback_days: int = Field(gt=0)
+
+
+class GdacsConfig(_Strict):
+    url: str
+    event_types: list[GdacsType] = Field(min_length=1)
+    alert_levels: list[AlertLevel] = Field(min_length=1)
+    window_days: int = Field(gt=0)
+
+
+class UsgsConfig(_Strict):
+    url: str
+    min_magnitude: float = Field(ge=0)
+
+
+class GdeltConfig(_Strict):
+    url: str
+    max_records: int = Field(gt=0, le=250)
+    min_interval_seconds: float = Field(ge=0)
+    queries: dict[str, str] = Field(min_length=1)
+    disruption_keywords: list[str] = Field(min_length=1)
+    commodity_keywords: dict[Group, list[str]]
+    ambiguous_country_names: list[str]
+    blocked_domains: list[str]
+    max_kept_per_run: int = Field(gt=0)
+
+    @field_validator("queries")
+    @classmethod
+    def _queries_not_blank(cls, value: dict[str, str]) -> dict[str, str]:
+        for name, query in value.items():
+            if not query.strip():
+                raise ValueError(f"gdelt query {name!r} is empty")
+        return value
+
+
+class ExtractConfig(_Strict):
+    url: str
+    model: str
+    key_env: str
+    prompt: str
+    batch_size: int = Field(gt=0)
+    requests_per_minute: int = Field(gt=0)
+    requests_per_day: int = Field(gt=0)
+    max_articles_per_run: int = Field(gt=0)
+    max_tries: int = Field(gt=0)
+    max_age_hours: int = Field(gt=0)
+
+    @field_validator("prompt")
+    @classmethod
+    def _prompt_name(cls, value: str) -> str:
+        if not PROMPT_NAME.match(value):
+            raise ValueError(f"extract prompt {value!r} must look like events_v1")
+        return value
+
+
+class DedupConfig(_Strict):
+    distance_km: float = Field(gt=0)
+    window_hours: int = Field(gt=0)
+    policy_window_days: int = Field(gt=0)
+
+
+class MagnitudeBands(_Strict):
+    medium: float = Field(gt=0)
+    high: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> MagnitudeBands:
+        if not self.medium < self.high:
+            raise ValueError(
+                f"magnitude_bands out of order: medium {self.medium} must be below high {self.high}")
+        return self
+
+
+class SeverityConfig(_Strict):
+    gdacs: dict[AlertLevel, Severity]
+    pager: dict[PagerAlert, Severity]
+    magnitude_bands: MagnitudeBands
+
+    @model_validator(mode="after")
+    def _complete(self) -> SeverityConfig:
+        for name, mapping, levels in (("gdacs", self.gdacs, AlertLevel), ("pager", self.pager, PagerAlert)):
+            missing = set(get_args(levels)) - set(mapping)
+            if missing:
+                raise ValueError(f"severity.{name} has no mapping for {sorted(missing)}")
+        return self
+
+
+class EventsConfig(_Strict):
+    """config/events.yaml: AXIS's default event settings (design §2-§7, not calibrated values)."""
+
+    window: WindowConfig
+    gdacs: GdacsConfig
+    usgs: UsgsConfig
+    gdelt: GdeltConfig
+    extract: ExtractConfig
+    dedup: DedupConfig
+    severity: SeverityConfig
+
+
+def load_events(path: Path | None = None) -> EventsConfig:
+    path = path or config_dir() / "events.yaml"
+    return EventsConfig.model_validate(yaml.safe_load(path.read_text()))
+
+
+def _is_code(alias: str) -> bool:
+    """Short upper-case aliases ("CA", "US", "U.S.") match only as written, never case-folded."""
+    letters = alias.replace(".", "")
+    return letters.isalpha() and letters.isupper() and len(letters) <= 3
+
+
+@dataclass(frozen=True)
+class EventCountries:
+    """config/event_countries.csv: the country reference for events (iso3, name, aliases)."""
+
+    names: dict[str, str]
+    _by_text: dict[str, str]
+    _by_code: dict[str, str]
+
+    @property
+    def iso3_codes(self) -> frozenset[str]:
+        return frozenset(self.names)
+
+    def lookup(self, text: str) -> str | None:
+        """The ISO3 code for a country name or alias, or None. Names ignore case; codes do not."""
+        text = " ".join(text.split())
+        return self._by_code.get(text) or self._by_text.get(text.casefold())
+
+
+def load_event_countries(directory: Path | None = None) -> EventCountries:
+    names: dict[str, str] = {}
+    by_text: dict[str, str] = {}
+    by_code: dict[str, str] = {}
+    for row in _read_csv("event_countries.csv", directory):
+        iso3 = row["iso3"]
+        if iso3 in names:
+            raise ValueError(f"event_countries.csv lists {iso3} twice")
+        names[iso3] = row["name"]
+        for term in [row["name"], *filter(None, row["aliases"].split(";"))]:
+            table, key = (by_code, term) if _is_code(term) else (by_text, term.casefold())
+            if table.get(key, iso3) != iso3:
+                raise ValueError(f"event_countries.csv: {term!r} names both {table[key]} and {iso3}")
+            table[key] = iso3
+    return EventCountries(names=names, _by_text=by_text, _by_code=by_code)
