@@ -42,7 +42,7 @@ def test_checked_in_config_loads_with_the_design_defaults():
     cfg = load_events()
     assert cfg.gdacs.event_types == ["EQ", "TC", "FL", "VO", "DR", "WF"]
     assert cfg.gdacs.alert_levels == ["green", "orange", "red"]
-    assert cfg.gdacs.window_days == 30
+    assert cfg.gdacs.first_lookback_days == 30
     assert cfg.usgs.min_magnitude == 4.5
     assert (cfg.window.overlap_hours, cfg.window.first_lookback_days) == (6, 7)
     assert cfg.gdelt.max_records == 250
@@ -88,7 +88,7 @@ def test_unknown_nested_key_is_rejected(tmp_path):
     ("extract", "batch_size"),
     ("extract", "requests_per_day"),
     ("gdelt", "max_kept_per_run"),
-    ("gdacs", "window_days"),
+    ("gdacs", "first_lookback_days"),
 ])
 @pytest.mark.parametrize("value", [0, -5])
 def test_non_positive_cap_is_rejected(tmp_path, section, key, value):

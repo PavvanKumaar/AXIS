@@ -1,4 +1,4 @@
-"""Fetch windows for the incremental event sources (USGS, GDELT), read from the manifest.
+"""Fetch windows for the incremental event sources (GDACS, USGS, GDELT), read from the manifest.
 
 The window starts at the newest `fetched_at` of a landed file for the source, minus the
 configured overlap. A source that has never landed looks back `first_lookback_days`.
@@ -26,9 +26,12 @@ def last_fetched(lake: Path, source: str) -> datetime | None:
     return max(times) if times else None
 
 
-def window_start(lake: Path, source: str, window: WindowConfig, now: datetime) -> datetime:
-    """Where this run's window for `source` starts (UTC)."""
+def window_start(lake: Path, source: str, window: WindowConfig, now: datetime,
+                 first_lookback_days: int | None = None) -> datetime:
+    """Where this run's window for `source` starts (UTC). `first_lookback_days` overrides the
+    shared first lookback for a source that needs a longer first run (GDACS)."""
     last = last_fetched(lake, source)
     if last is None:
-        return now.astimezone(UTC) - timedelta(days=window.first_lookback_days)
+        days = first_lookback_days or window.first_lookback_days
+        return now.astimezone(UTC) - timedelta(days=days)
     return last - timedelta(hours=window.overlap_hours)

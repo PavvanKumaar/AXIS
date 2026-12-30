@@ -160,7 +160,7 @@ class GdacsConfig(_Strict):
     url: str
     event_types: list[GdacsType] = Field(min_length=1)
     alert_levels: list[AlertLevel] = Field(min_length=1)
-    window_days: int = Field(gt=0)
+    first_lookback_days: int = Field(gt=0)
 
 
 class UsgsConfig(_Strict):

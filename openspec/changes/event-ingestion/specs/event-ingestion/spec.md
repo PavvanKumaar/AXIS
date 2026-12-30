@@ -7,7 +7,7 @@ Fetches natural-hazard alerts from GDACS and USGS and candidate disruption news 
 ## ADDED Requirements
 
 ### Requirement: GDACS events are fetched at every alert level
-The system SHALL fetch GDACS events of the configured types (by default earthquakes, tropical cyclones, floods, volcanoes, droughts and wildfires) at green, orange and red alert levels, for every event dated within a rolling window (default the last 30 days), and land each response unchanged in bronze with its source, `fetched_at` and `run_id`.
+The system SHALL fetch GDACS events of the configured types (by default earthquakes, tropical cyclones, floods, volcanoes, droughts and wildfires) at green, orange and red alert levels, for every event running at any time within the fetch window, following every result page, and land each response unchanged in bronze with its source, `fetched_at` and `run_id`.
 
 #### Scenario: Green alerts included
 - **WHEN** GDACS returns a green-level flood and a red-level cyclone for the window
@@ -16,6 +16,10 @@ The system SHALL fetch GDACS events of the configured types (by default earthqua
 #### Scenario: Episode update fetched again
 - **WHEN** a GDACS cyclone that began 10 days ago gets a new episode
 - **THEN** the next run's response holds the new episode and is landed as a new file, and the earlier file is left unchanged
+
+#### Scenario: Results over one page
+- **WHEN** GDACS has more events in the window than fit on one result page
+- **THEN** pages are requested until one is short or empty, every page is landed, and nothing is landed unless every page is valid
 
 ### Requirement: USGS earthquakes are fetched by update time
 The system SHALL fetch USGS earthquakes of magnitude 4.5 or more whose `updated` time falls since the last successful USGS fetch, as GeoJSON, and land each response unchanged in bronze.
@@ -29,7 +33,7 @@ The system SHALL fetch USGS earthquakes of magnitude 4.5 or more whose `updated`
 - **THEN** the request does not ask for it and it is not landed
 
 ### Requirement: Fetch windows come from the manifest with an overlap
-The USGS and GDELT windows SHALL start at its last successful `fetched_at` in the bronze manifest minus a configured overlap (default 6 hours), and SHALL fall back to a configured lookback (default 7 days) when the source has never landed. A failed fetch SHALL NOT move the window forward.
+The GDACS, USGS and GDELT windows SHALL start at the source's last successful `fetched_at` in the bronze manifest minus a configured overlap (default 6 hours), and SHALL fall back to a configured lookback when the source has never landed (default 7 days, and 30 days for GDACS so events already running are picked up). A failed fetch SHALL NOT move the window forward.
 
 #### Scenario: First run
 - **WHEN** the manifest has no USGS entry

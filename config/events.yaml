@@ -2,7 +2,7 @@
 # Every number and list here is an AXIS default chosen for scanning, not an official or
 # calibrated value. Edit and rerun the pipeline to see the effect. Unknown keys are rejected.
 
-# Fetch windows for USGS and GDELT come from the bronze manifest: the newest fetched_at of a
+# Fetch windows for GDACS, USGS and GDELT come from the bronze manifest: the newest fetched_at of a
 # landed file for the source, minus overlap_hours. With no landed file, the window starts
 # first_lookback_days ago. AXIS defaults.
 window:
@@ -15,9 +15,10 @@ gdacs:
   event_types: [EQ, TC, FL, VO, DR, WF]
   # GDACS returns only orange and red by default; AXIS asks for all three.
   alert_levels: [green, orange, red]
-  # GDACS SEARCH filters by event date, so every run asks for the last window_days (design §2).
-  # AXIS default: long enough to catch new episodes of a long-running cyclone or flood.
-  window_days: 30
+  # GDACS SEARCH returns every event still running inside the window, so the shared window
+  # above catches new episodes of long events (design §2, docs/events-sources.md).
+  # AXIS default: the first run looks back further, to pick up floods and cyclones already running.
+  first_lookback_days: 30
 
 usgs:
   url: https://earthquake.usgs.gov/fdsnws/event/1/query

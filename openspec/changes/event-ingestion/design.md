@@ -45,7 +45,9 @@ Settings are read through `config.py`, with validated dataclasses like the exist
 ### 2. Fetch windows from the manifest, not Supabase
 The manifest already records `source` and `fetched_at` for every landed file, and `sync` already downloads it. So the window for USGS and GDELT is the newest `fetched_at` of a landed file for that source, minus `overlap_hours` (default 6). With no entry, the window falls back to `first_lookback_days` (default 7). A failed fetch lands nothing, so the window does not move.
 
-GDACS is different. Its `geteventlist/SEARCH` filters by event date, not update time, so a cyclone that began two weeks ago and gets a new episode today would be missed by a watermark. Every run therefore asks for events dated in the last `gdacs.window_days` (default 30), at all alert levels, which GDACS does not return by default. The duplicate bodies this lands are cheap, about 100 KB a run, and the build keeps the newest episode per event.
+GDACS uses the same window. Its `geteventlist/SEARCH` returns every event whose `fromdate`–`todate` range overlaps the requested range, and a running event's `todate` moves forward with each episode. So a cyclone that began two weeks ago and gets a new episode today is in today's window (checked against the live API in task 1.3, see `docs/events-sources.md`). Its first run looks back `gdacs.first_lookback_days` (default 30) rather than 7, to pick up long events already running. All three alert levels are asked for, because GDACS returns only orange and red by default.
+
+An earlier draft asked for the last 30 days on every run. The live API showed that this is about 1,200 events, 13 pages and 1.7 MB a run, so it was dropped. The build keeps the newest episode per event either way.
 
 Alternative considered: a watermark table in Supabase. Rejected for now because it would make week 3 depend on week 4, and it would be a second source of truth beside the manifest.
 
