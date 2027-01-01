@@ -41,6 +41,7 @@ package-dir = { "axis_pipeline" = "." }
 packages = [
     "axis_pipeline",
     "axis_pipeline.ingest",
+    "axis_pipeline.extract",
     "axis_pipeline.transforms",
     "axis_pipeline.metrics",
     "axis_pipeline.sync",
@@ -48,6 +49,7 @@ packages = [
 
 [tool.setuptools.package-data]
 "axis_pipeline.transforms" = ["sql/*.sql"]
+"axis_pipeline.extract" = ["prompts/*.md"]
 # config/ (outside this folder) is copied into axis_pipeline/_config by setup.py when the wheel is built.
 
 [tool.pytest.ini_options]
