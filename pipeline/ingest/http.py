@@ -38,7 +38,7 @@ def with_retry[T](
         except (httpx.TransportError, RetryableStatus) as exc:
             last = str(exc) or type(exc).__name__
         if attempt < attempts:
-            (sleep or time.sleep)(backoff * 2 ** (attempt - 1))
+            (time.sleep if sleep is None else sleep)(backoff * 2 ** (attempt - 1))
     raise FetchError(f"{what} failed after {attempts} attempts: {last}")
 
 

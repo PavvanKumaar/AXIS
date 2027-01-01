@@ -16,21 +16,23 @@ from axis_pipeline.ingest.bronze import read_manifest
 FETCHED_AT = "%Y-%m-%dT%H:%M:%SZ"
 
 
-def last_fetched(lake: Path, source: str) -> datetime | None:
-    """The newest `fetched_at` of a landed file for `source`, or None."""
+def last_fetched(lake: Path, source: str, **match) -> datetime | None:
+    """The newest `fetched_at` of a landed file for `source` whose manifest entry also has every
+    `match` value (GDELT keeps one window per query), or None."""
     times = [
         datetime.strptime(e["fetched_at"], FETCHED_AT).replace(tzinfo=UTC)
         for e in read_manifest(lake)
         if e.get("source") == source and e.get("fetched_at")
+        and all(e.get(k) == v for k, v in match.items())
     ]
     return max(times) if times else None
 
 
 def window_start(lake: Path, source: str, window: WindowConfig, now: datetime,
-                 first_lookback_days: int | None = None) -> datetime:
+                 first_lookback_days: int | None = None, **match) -> datetime:
     """Where this run's window for `source` starts (UTC). `first_lookback_days` overrides the
     shared first lookback for a source that needs a longer first run (GDACS)."""
-    last = last_fetched(lake, source)
+    last = last_fetched(lake, source, **match)
     if last is None:
         days = first_lookback_days or window.first_lookback_days
         return now.astimezone(UTC) - timedelta(days=days)

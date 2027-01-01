@@ -55,7 +55,7 @@ Every GDACS, USGS and GDELT body SHALL be checked before it is landed: it parses
 - **THEN** the body is landed and USGS is reported as succeeded with 0 events
 
 ### Requirement: GDELT is searched with configured disruption queries
-The system SHALL search GDELT DOC for each configured query, each one pairing disruption terms (such as export ban, tariff, strike, port closure, shortage, conflict) with commodity or country terms, for the window since the last successful GDELT fetch. It SHALL back off and retry when GDELT signals a rate limit, and SHALL record when a query hit the 250-record limit.
+The system SHALL search GDELT DOC for each configured query, each one pairing disruption terms (such as export ban, tariff, strike, port closure, shortage, conflict) with commodity or country terms, for the window since that query's last successful fetch, spacing calls by a configured interval. It SHALL back off and retry when GDELT signals a rate limit, and SHALL record when a query hit the 250-record limit.
 
 #### Scenario: Query hits the limit
 - **WHEN** a query returns 250 articles
@@ -63,7 +63,7 @@ The system SHALL search GDELT DOC for each configured query, each one pairing di
 
 #### Scenario: Rate limited
 - **WHEN** GDELT answers a query with a rate-limit response
-- **THEN** the call is retried with backoff, and if it still fails GDELT is reported as failed while the other sources continue
+- **THEN** the call is retried with backoff, and if it still fails GDELT is reported as failed naming the query, the other queries and sources continue, and that query's next window starts from its own last successful fetch
 
 ### Requirement: GDELT articles are pre-filtered before extraction
 Before extraction, articles SHALL be kept only when the headline matches at least one disruption keyword and at least one commodity or country keyword, the domain is not on the configured block list, and the URL or normalised headline has not already been seen. At most the configured number of articles (default 300) SHALL go to the extractor per run, newest first. Each kept article SHALL record which keywords matched.
@@ -81,7 +81,7 @@ Before extraction, articles SHALL be kept only when the headline matches at leas
 - **THEN** the newest 300 are sent to the extractor, and the run report shows how many were held back
 
 ### Requirement: Only headlines and links are stored from news
-The system SHALL store only the URL, headline, domain, language, source country and seen date of each GDELT article, and SHALL never fetch or store article text.
+The system SHALL use only the URL, headline, domain, language, source country and seen date of each GDELT article, and SHALL never fetch or store article text. Landed GDELT bodies hold only what the article list returns, which has no article text.
 
 #### Scenario: Article page never fetched
 - **WHEN** an article passes the pre-filter

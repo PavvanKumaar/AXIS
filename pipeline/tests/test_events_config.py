@@ -46,7 +46,7 @@ def test_checked_in_config_loads_with_the_design_defaults():
     assert cfg.usgs.min_magnitude == 4.5
     assert (cfg.window.overlap_hours, cfg.window.first_lookback_days) == (6, 7)
     assert cfg.gdelt.max_records == 250
-    assert cfg.gdelt.min_interval_seconds == 5
+    assert cfg.gdelt.min_interval_seconds == 60
     assert cfg.extract.model == "openai/gpt-oss-120b"
     assert cfg.extract.key_env == "GROQ_API_KEY"
     assert cfg.extract.prompt == "events_v1"

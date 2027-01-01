@@ -40,3 +40,45 @@ Checked 2026-12-30 against `https://earthquake.usgs.gov/fdsnws/event/1/query`.
   whose `features` list is empty, so a quiet window is landed.
 - The service searches events from the last 30 days unless `starttime` is given, so
   `updatedafter` finds revisions of quakes up to 30 days old.
+
+## GDELT DOC 2.0 `artlist`
+
+Checked 2026-12-30 to 2027-01-01 against `https://api.gdeltproject.org/api/v2/doc/doc`.
+
+- **Body.** `{"articles": [...]}`; each article has `url`, `url_mobile`, `title`, `seendate`
+  (`20261230T150000Z`), `socialimage`, `domain`, `language` and `sourcecountry`, and no text.
+  No results is `{}`.
+- **Errors are plain text**, some with HTTP 200, so the JSON check catches them:
+  - `Your query was too short or too long.` (HTTP 200) for a 362-character query. Queries of
+    116–160 characters were accepted, so the configured queries stay at or under 160.
+  - `Please limit requests to one every 5 seconds ...` (HTTP 429, no `Retry-After`).
+- **Rate limit.** Much stricter than the documented one request every 5 seconds. From this
+  machine, about one request in 3 to 8 was answered, roughly one answer every 5–13 minutes,
+  whatever the spacing (12 s, 60 s or 90 s), and it was the same two days after the first
+  checks. One query failed after 8 tries over 15 minutes. So calls are 60 seconds apart,
+  retries wait 60, 120 and 240 seconds, and each query keeps its own window, so a failed
+  query catches up on its next success. GitHub's runners use other addresses and may fare
+  better; the scheduled workflow will show it.
+- **Languages.** Without `sourcelang:english`, about half the results were in other
+  languages (37 of 70 chip results were Chinese), which the English keywords drop anyway.
+  The queries therefore ask for English sources only.
+- **Volume and the pre-filter, 6-hour windows.**
+
+  | Query (when) | Articles | Kept | Dropped |
+  |---|---|---|---|
+  | oils policy, all languages (2026-12-30) | 4 | 0 | 4 no disruption keyword |
+  | pharma, all languages (2026-12-30) | 5 | 0 | 3 no disruption keyword, 2 no commodity or country |
+  | chips, all languages (2026-12-30) | 70 | 1 | 69 no disruption keyword |
+  | shipping, all languages (2026-12-30) | 45 | 6 | 26 no disruption keyword, 12 duplicate headline, 1 no commodity or country |
+  | oils policy, English (2026-12-30) | 1 | 0 | 1 no disruption keyword |
+  | oils supply, English (2026-12-30) | 0 | 0 | |
+  | shipping, English (2027-01-01) | 34 | 15 | 9 no disruption keyword, 9 duplicate headline, 1 no commodity or country |
+
+  No query came near the 250-record limit, and a run keeps a few dozen articles at most,
+  far under the 300 cap. Most kept articles were general conflict news (strikes on Iran and
+  Cuba), which passes on "strike" or "war" plus a country; the extractor marks those not
+  relevant. The keywords were left as they are: the volume needs no cut, and narrowing
+  "strike" would also drop port and labour strikes.
+- **The four configured queries** (`oils`, `pharma`, `chips`, `shipping`) are built from the
+  checked ones above: each is at most 160 characters and English only. Only `shipping` was
+  run in its final form; the others were not run again, to stay clear of the rate limit.

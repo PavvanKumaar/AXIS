@@ -62,6 +62,26 @@ def feature_collection(body: bytes, *, what: str) -> dict:
     return parsed
 
 
+def gdelt_body(body: bytes, *, what: str) -> dict:
+    """The JSON parses to an object whose `articles`, when present, is a list of objects.
+
+    `{}` is GDELT's answer for no results and is valid. GDELT reports errors as plain text,
+    which fails the JSON check."""
+    if not body:
+        raise InvalidBody(f"{what}: empty response body")
+    try:
+        parsed = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        text = body[:120].decode("utf-8", "replace").strip()
+        raise InvalidBody(f"{what}: response is not valid JSON ({text!r})") from exc
+    if not isinstance(parsed, dict):
+        raise InvalidBody(f"{what}: response is not a JSON object")
+    articles = parsed.get("articles", [])
+    if not isinstance(articles, list) or not all(isinstance(a, dict) for a in articles):
+        raise InvalidBody(f"{what}: articles is not a list of objects")
+    return parsed
+
+
 def zip_file(path: Path, *, what: str) -> None:
     """Non-zero size and every member passes its CRC check."""
     if path.stat().st_size == 0:

@@ -29,15 +29,22 @@ gdelt:
   url: https://api.gdeltproject.org/api/v2/doc/doc
   # GDELT DOC artlist returns at most 250 records a call; a full page is reported as truncated.
   max_records: 250
-  # GDELT asks for one request every few seconds and publishes no limit. AXIS default.
-  min_interval_seconds: 5
-  # Short queries, one call each (GDELT rejects long ones). Tuned live in task 1.4.
+  # GDELT documents one request every 5 seconds, but in live checks (docs/events-sources.md)
+  # this IP got about one answer every few minutes once it was rate limited. So calls are
+  # spaced a minute apart. AXIS default.
+  min_interval_seconds: 60
+  # GDELT answers a rate limit with a plain-text 429 and no Retry-After. Retries wait this
+  # long, doubling each time (60, 120, 240 s over 4 tries). AXIS default.
+  retry_backoff_seconds: 60
+  # One query per commodity group plus shipping, one call each, English sources only (the
+  # pre-filter's keywords are English, so other languages would be dropped anyway). GDELT
+  # rejects long queries ("too short or too long"): a 362-character merged query failed and
+  # queries up to 160 characters were accepted, so each stays at or under 160. AXIS defaults.
   queries:
-    oils_policy: '("export ban" OR "export levy" OR "export duty" OR tariff OR "import duty") ("palm oil" OR "soybean oil" OR "sunflower oil" OR "edible oil")'
-    oils_supply: '(strike OR shortage OR blockade OR "port closure") ("palm oil" OR "soybean oil" OR "sunflower oil" OR "edible oil")'
-    pharma: '("export ban" OR tariff OR shortage OR "plant shutdown") (antibiotics OR paracetamol OR ibuprofen OR "pharmaceutical ingredients")'
-    chips: '("export control" OR "export ban" OR tariff OR shortage OR strike) (semiconductor OR semiconductors OR "memory chips")'
-    shipping: '("port strike" OR "port closure" OR blockade OR "shipping disruption") (cargo OR shipping OR freight)'
+    oils: '("export ban" OR "export duty" OR tariff OR strike OR shortage) ("palm oil" OR "soybean oil" OR "sunflower oil" OR "edible oil") sourcelang:english'
+    pharma: '("export ban" OR tariff OR shortage OR "plant shutdown") (antibiotics OR paracetamol OR ibuprofen OR "pharmaceutical ingredients") sourcelang:english'
+    chips: '("export control" OR "export ban" OR tariff OR shortage OR strike) (semiconductor OR semiconductors OR "memory chips") sourcelang:english'
+    shipping: '("port strike" OR "port closure" OR blockade OR "shipping disruption") (cargo OR shipping OR freight) sourcelang:english'
   # Pre-filter: a headline needs a disruption keyword and a commodity or country keyword,
   # matched by whole word or phrase, case-insensitive. AXIS defaults.
   disruption_keywords:

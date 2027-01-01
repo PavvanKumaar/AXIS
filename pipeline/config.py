@@ -172,6 +172,7 @@ class GdeltConfig(_Strict):
     url: str
     max_records: int = Field(gt=0, le=250)
     min_interval_seconds: float = Field(ge=0)
+    retry_backoff_seconds: float = Field(gt=0)
     queries: dict[str, str] = Field(min_length=1)
     disruption_keywords: list[str] = Field(min_length=1)
     commodity_keywords: dict[Group, list[str]]
@@ -274,6 +275,11 @@ class EventCountries:
     @property
     def iso3_codes(self) -> frozenset[str]:
         return frozenset(self.names)
+
+    def terms(self) -> list[tuple[str, str, bool]]:
+        """Every (term, iso3, is_code) in the reference: names and aliases ignore case, codes do not."""
+        return ([(t, iso3, False) for t, iso3 in self._by_text.items()]
+                + [(t, iso3, True) for t, iso3 in self._by_code.items()])
 
     def lookup(self, text: str) -> str | None:
         """The ISO3 code for a country name or alias, or None. Names ignore case; codes do not."""
