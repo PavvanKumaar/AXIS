@@ -1,0 +1,61 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "generated": 1798632000000,
+  "url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+  "title": "USGS Earthquakes",
+  "status": 200,
+  "api": "1.14.1",
+  "count": 1
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 6.2,
+    "place": "96 km SSE of Sand Point, Alaska",
+    "time": 1798431101000,
+    "updated": 1798625100000,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000s003",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=us7000s003&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 620,
+    "net": "us",
+    "code": "7000s003",
+    "ids": ",ak0260s003,us7000s003,",
+    "types": ",origin,phase-data,",
+    "nst": null,
+    "dmin": 1.2,
+    "rms": 0.8,
+    "gap": 40,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 6.2 - 96 km SSE of Sand Point, Alaska",
+    "sources": ",ak,us,"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -160.11,
+     54.54,
+     33.0
+    ]
+   },
+   "id": "us7000s003"
+  }
+ ],
+ "bbox": [
+  -180,
+  -60,
+  0,
+  180,
+  60,
+  100
+ ]
+}

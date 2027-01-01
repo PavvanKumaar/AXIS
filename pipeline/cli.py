@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from axis_pipeline.ingest.run import SOURCES, IngestResult, run_ingest
+from axis_pipeline.ingest.run import GROUPS, SOURCES, TRADE_SOURCES, IngestResult, run_ingest
 from axis_pipeline.paths import default_lake
 from axis_pipeline.transforms.runner import build_silver
 
@@ -49,6 +49,8 @@ def _print_ingest(result: IngestResult) -> None:
         print(f"  {source}: landed {len(files)} file(s)")
         if source in result.skipped:
             print(f"    skipped: {result.skipped[source]}")
+        for note in result.notes.get(source, []):
+            print(f"    note: {note}")
         for f in files:
             print(f"    {f.entry['path']}  sha256={f.sha256[:12]}")
     for source, error in result.failures.items():
@@ -61,7 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     for name, help_text in (("ingest", "fetch sources into bronze"),
                             ("build", "ingest, then build the silver tables")):
         p = sub.add_parser(name, help=help_text)
-        p.add_argument("--source", choices=[*SOURCES, "all"], default="all")
+        p.add_argument("--source", choices=[*SOURCES, *GROUPS], default="all",
+                       help="one source, or the group events (gdacs, usgs, gdelt) or all")
         p.add_argument("--sample", action="store_true",
                        help="use data/samples/ offline instead of the live sources")
         p.add_argument("--lake", type=Path, help="lake directory (default data/lake/live or /sample)")
@@ -82,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         return _sync(args)
 
     lake = args.lake or default_lake(args.sample)
-    sources = list(SOURCES) if args.source == "all" else [args.source]
+    sources = [args.source]  # run_ingest expands the groups
     started = time.perf_counter()
     status = 0
     if not getattr(args, "no_ingest", False):
@@ -103,7 +106,7 @@ def _sync(args) -> int:
     started = time.perf_counter()
 
     def ingest(lake: Path) -> dict[str, str]:
-        result = run_ingest(lake, list(SOURCES), periods=args.periods, release=args.release)
+        result = run_ingest(lake, list(TRADE_SOURCES), periods=args.periods, release=args.release)
         _print_ingest(result)
         return result.failures
 

@@ -1,0 +1,190 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "bbox": [
+    89.9,
+    20.1,
+    89.9,
+    20.1
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     89.9,
+     20.1
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1009001,
+    "episodeid": 2,
+    "eventname": "",
+    "glide": "",
+    "name": "Tropical Cyclone SAMPLE-ONE",
+    "description": "Tropical Cyclone SAMPLE-ONE",
+    "htmldescription": "Orange Tropical Cyclone SAMPLE-ONE",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1009001&episodeid=2",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1009001&episodeid=2&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1009001"
+    },
+    "alertlevel": "Orange",
+    "alertscore": 2,
+    "episodealertlevel": "Orange",
+    "episodealertscore": 1.5,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "Bangladesh",
+    "fromdate": "2026-12-26T00:00:00",
+    "todate": "2026-12-29T12:00:00",
+    "datemodified": "2026-12-29T12:30:00",
+    "iso3": "BGD",
+    "source": "GDACS",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "affectedcountries": [
+     {
+      "iso2": "BD",
+      "iso3": "BGD",
+      "countryname": "Bangladesh"
+     },
+     {
+      "iso2": "MM",
+      "iso3": "MMR",
+      "countryname": "Myanmar"
+     }
+    ],
+    "severitydata": {
+     "severity": 148.0,
+     "severitytext": "Tropical Storm (maximum wind speed of 148 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    121.7,
+    23.9,
+    121.7,
+    23.9
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     121.7,
+     23.9
+    ]
+   },
+   "properties": {
+    "eventtype": "EQ",
+    "eventid": 1009002,
+    "episodeid": 1009102,
+    "eventname": "",
+    "glide": "",
+    "name": "Earthquake in Taiwan",
+    "description": "Earthquake in Taiwan",
+    "htmldescription": "Orange Earthquake in Taiwan",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/EQ.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/EQ.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1009002&episodeid=1009102",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1009002&episodeid=1009102&eventtype=EQ",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1009002"
+    },
+    "alertlevel": "Orange",
+    "alertscore": 2,
+    "episodealertlevel": "Orange",
+    "episodealertscore": 1.5,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "Taiwan",
+    "fromdate": "2026-12-29T18:20:05",
+    "todate": "2026-12-29T18:20:05",
+    "datemodified": "2026-12-29T18:55:10",
+    "iso3": "TWN",
+    "source": "NEIC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "affectedcountries": [
+     {
+      "iso2": "TW",
+      "iso3": "TWN",
+      "countryname": "Taiwan"
+     }
+    ],
+    "severitydata": {
+     "severity": 6.9,
+     "severitytext": "Magnitude 6.9M, Depth:20km",
+     "severityunit": "M"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    101.98,
+    4.21,
+    101.98,
+    4.21
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     101.98,
+     4.21
+    ]
+   },
+   "properties": {
+    "eventtype": "FL",
+    "eventid": 1009003,
+    "episodeid": 1,
+    "eventname": "",
+    "glide": "",
+    "name": "Flood in Malaysia",
+    "description": "Flood in Malaysia",
+    "htmldescription": "Green Flood in Malaysia",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=1009003&episodeid=1",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1009003&episodeid=1&eventtype=FL",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=1009003"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 0.5,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "Malaysia",
+    "fromdate": "2026-12-27T00:00:00",
+    "todate": "2026-12-30T00:00:00",
+    "datemodified": "2026-12-30T06:00:00",
+    "iso3": "MYS",
+    "source": "GLOFAS",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "affectedcountries": [
+     {
+      "iso2": "MY",
+      "iso3": "MYS",
+      "countryname": "Malaysia"
+     }
+    ],
+    "severitydata": {
+     "severity": 0.0,
+     "severitytext": "Magnitude 0 ",
+     "severityunit": ""
+    }
+   }
+  }
+ ]
+}

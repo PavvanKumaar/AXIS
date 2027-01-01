@@ -12,7 +12,7 @@
   - the keyword, domain, URL and headline dedup, article ids, matched keywords, and the newest-first cap.
 
   Then run each query once live and tune the queries and keywords so a 6-hour window gives fewer than about 300 kept articles. Record the counts in `docs/events-sources.md`. (Done with four English-only queries of at most 160 characters, one per group plus shipping, 60-second spacing and a 60-second backoff, after the live check showed GDELT's rate limit and query-length limit; see design §3.) Verify with tests for every GDELT and pre-filter scenario (HTML error page, rate limited, query hits the limit, off-topic headline, syndicated copy, over the cap) and that no request goes to an article URL.
-- [ ] 1.5 Add the event samples under `data/samples/events/` (design §11), with a README listing which spec scenario each record exercises. Extend `samples.py`'s transport for GDACS, USGS and GDELT, and add `gdacs`, `usgs`, `gdelt` and `events` to `axis-pipeline ingest --source`. Verify `axis-pipeline ingest --source events --sample` lands all three sources offline, and that the existing trade tests still pass.
+- [x] 1.5 Add the event samples under `data/samples/events/` (design §11), with a README listing which spec scenario each record exercises. Extend `samples.py`'s transport for GDACS, USGS and GDELT, and add `gdacs`, `usgs`, `gdelt` and `events` to `axis-pipeline ingest --source`. Verify `axis-pipeline ingest --source events --sample` lands all three sources offline, and that the existing trade tests still pass.
 
 ## 2. Groq extractor
 

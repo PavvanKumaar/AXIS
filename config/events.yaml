@@ -82,8 +82,11 @@ gdelt:
   # Country names that are also common words or other places: they never count as the
   # country keyword on their own (design Risks). AXIS default list.
   ambiguous_country_names: [Georgia, Guinea, Jordan, Chad, Niger, Turkey, Dominica, Mali]
-  # Domains dropped before extraction (aggregators, press-release wires). Starts empty; tuned in task 1.4.
-  blocked_domains: []
+  # Domains dropped before extraction, with their subdomains. openpr.com is a press-release
+  # wire whose paid market reports use words like "shortage" without reporting an event. It was
+  # not seen in the live checks; the sample GDELT body uses it for the blocked-domain case.
+  # AXIS default list.
+  blocked_domains: [openpr.com]
   # Kept articles per run, newest first. AXIS default, sized to the extractor cap.
   max_kept_per_run: 300
 

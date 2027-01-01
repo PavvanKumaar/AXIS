@@ -33,9 +33,12 @@ def test_comtrade_missing_key_named_and_exit_1(lake, monkeypatch, capsys):
 
 def test_sample_ingest_succeeds(lake):
     assert main(["ingest", "--sample", "--lake", str(lake)]) == 0
-    kinds = sorted((e["source"], e["kind"]) for e in read_manifest(lake))
+    entries = read_manifest(lake)
+    kinds = sorted((e["source"], e["kind"]) for e in entries if e["source"] in ("baci", "comtrade"))
     assert kinds == [("baci", "release_zip"), ("comtrade", "availability"),
                      ("comtrade", "availability"), ("comtrade", "data"), ("comtrade", "data")]
+    # `all` includes the event sources (tests/test_event_samples.py covers them).
+    assert {e["source"] for e in entries} == {"baci", "comtrade", "gdacs", "usgs", "gdelt"}
 
 
 @respx.mock
@@ -55,3 +58,25 @@ def test_rerun_skips_landed_baci_and_force_downloads_it(lake, capsys):
     assert "baci: landed 1 file(s)" in capsys.readouterr().out
     assert route.call_count == 2
     assert len([e for e in read_manifest(lake) if e["source"] == "baci"]) == 2
+
+
+def test_sync_ingests_trade_sources_only(tmp_path, monkeypatch):
+    """The trade workflow's sync is unchanged by the event sources (design §8)."""
+    from types import SimpleNamespace
+
+    from axis_pipeline.ingest.run import IngestResult
+
+    seen = {}
+
+    def fake_ingest(lake, sources, **_):
+        seen["sources"] = sources
+        return IngestResult(run_id="r")
+
+    def fake_sync(lake, ingest):
+        ingest(lake)
+        return SimpleNamespace(ok=True, report=lambda: "ok")
+
+    monkeypatch.setattr("axis_pipeline.cli.run_ingest", fake_ingest)
+    monkeypatch.setattr("axis_pipeline.sync.databricks_upload.sync", fake_sync)
+    assert main(["sync", "--lake", str(tmp_path / "run")]) == 0
+    assert seen["sources"] == ["baci", "comtrade"]

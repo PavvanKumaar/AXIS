@@ -1,0 +1,34 @@
+{
+ "articles": [
+  {
+   "url": "https://www.exampletimes.com/tech/us-raises-tariff-memory-chips",
+   "url_mobile": "",
+   "title": "United States raises tariff on memory chips",
+   "seendate": "20261230T060000Z",
+   "socialimage": "",
+   "domain": "exampletimes.com",
+   "language": "English",
+   "sourcecountry": "United States"
+  },
+  {
+   "url": "https://www.exampleherald.com/tech/taiwan-quake-chip-shortage",
+   "url_mobile": "",
+   "title": "Taiwan earthquake halts chip lines, shortage feared",
+   "seendate": "20261229T200000Z",
+   "socialimage": "",
+   "domain": "exampleherald.com",
+   "language": "English",
+   "sourcecountry": "Taiwan"
+  },
+  {
+   "url": "https://www.exampletimes.com/tech/china-export-controls-semiconductor-materials",
+   "url_mobile": "",
+   "title": "China announces export controls on semiconductor materials",
+   "seendate": "20261229T030000Z",
+   "socialimage": "",
+   "domain": "exampletimes.com",
+   "language": "English",
+   "sourcecountry": "United States"
+  }
+ ]
+}
