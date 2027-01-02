@@ -27,7 +27,8 @@ KNOWN = load_event_countries().iso3_codes
 def _result(**overrides) -> dict:
     base = {
         "article_id": "a1", "relevant": True, "event_type": "export_ban", "countries": ["IDN"],
-        "commodity_groups": ["oils"], "status": "announced", "status_date": "2026-12-29",
+        "affected_countries": [], "commodity_groups": ["oils"], "status": "announced",
+        "status_date": "2026-12-29",
         "severity": "high", "confidence": 0.9, "reason": "Indonesia announced a ban.",
     }
     return {**base, **overrides}
@@ -35,7 +36,8 @@ def _result(**overrides) -> dict:
 
 def _not_relevant(article_id: str = "a2") -> dict:
     return {"article_id": article_id, "relevant": False, "event_type": None, "countries": [],
-            "commodity_groups": [], "status": None, "status_date": None, "severity": None,
+            "affected_countries": [], "commodity_groups": [], "status": None, "status_date": None,
+            "severity": None,
             "confidence": 0.95, "reason": "Natural hazard."}
 
 
@@ -89,7 +91,8 @@ def test_optional_fields_are_nullable_not_omitted():
     props = strict_schema()["properties"]["results"]["items"]["properties"]
     for name in ("event_type", "status", "status_date", "severity", "reason"):
         assert {"type": "null"} in props[name]["anyOf"], name
-    for name in ("article_id", "relevant", "countries", "commodity_groups", "confidence"):
+    for name in ("article_id", "relevant", "countries", "affected_countries", "commodity_groups",
+                 "confidence"):
         assert "anyOf" not in props[name], name
 
 
@@ -122,6 +125,34 @@ def test_unknown_country_code_is_dropped_and_flagged():
     checked = check_result(_result(countries=["IDN", "XXX"]), KNOWN)
     assert checked.result.countries == ["IDN"]
     assert checked.dropped_countries == ("XXX",)
+
+
+def test_origin_and_affected_countries_are_kept_apart():
+    data = _result(event_type="tariff", countries=["USA"], affected_countries=["CHN"],
+                   commodity_groups=["chips"], status="widened", status_date=None)
+    checked = check_result(data, KNOWN)
+    assert checked.result.countries == ["USA"]
+    assert checked.result.affected_countries == ["CHN"]
+
+
+def test_unknown_affected_country_is_dropped_and_flagged():
+    checked = check_result(_result(countries=["IDN", "XXX"], affected_countries=["IND", "YYY",
+                                                                                 "XXX"]), KNOWN)
+    assert checked.result.countries == ["IDN"]
+    assert checked.result.affected_countries == ["IND"]
+    assert checked.dropped_countries == ("XXX", "YYY")
+
+
+def test_affected_country_that_is_also_the_origin_is_kept_as_origin_only():
+    checked = check_result(_result(countries=["IDN"], affected_countries=["IDN", "IND"]), KNOWN)
+    assert checked.result.countries == ["IDN"]
+    assert checked.result.affected_countries == ["IND"]
+    assert checked.dropped_countries == ()
+
+
+def test_affected_countries_must_be_iso3_codes():
+    with pytest.raises(ValidationError, match="ISO3"):
+        check_result(_result(affected_countries=["China"]), KNOWN)
 
 
 def test_country_codes_are_upper_cased_and_deduplicated():
@@ -268,5 +299,6 @@ def test_empty_prompt_is_refused(tmp_path: Path):
 def test_prompt_covers_the_rules():
     text = load_prompt("events_v1").text
     for word in (*EVENT_TYPES, *STATUSES, "oils", "pharma", "chips", "ISO 3166-1 alpha-3",
+                 "affected_countries", "every buyer",
                  "YYYY-MM-DD", "earthquake", "mulls", "considers", "not relevant"):
         assert word in text, word

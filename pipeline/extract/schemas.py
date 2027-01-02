@@ -57,7 +57,12 @@ class ArticleResult(_Model):
                                        "decision, and anything that is not a supply disruption.")
     event_type: EventType | None = Field(description="null when not relevant.")
     countries: list[str] = Field(description="ISO 3166-1 alpha-3 codes of the countries where "
-                                             "the disruption originates. Empty when not relevant.")
+                                             "the disruption originates: the country imposing "
+                                             "the measure, or where it happens. Empty when not "
+                                             "relevant.")
+    affected_countries: list[str] = Field(description="ISO 3166-1 alpha-3 codes of the countries "
+                                                      "the headline names as targeted or cut off. "
+                                                      "Empty when none is named.")
     commodity_groups: list[Group] = Field(description="The watched groups the event affects. "
                                                       "Empty when none or not relevant.")
     status: PolicyStatus | None = Field(description="For export_ban, import_restriction and "
@@ -69,14 +74,14 @@ class ArticleResult(_Model):
                                                       "result is correct.")
     reason: str | None = Field(description="A short reason, at most one sentence.")
 
-    @field_validator("countries", mode="before")
+    @field_validator("countries", "affected_countries", mode="before")
     @classmethod
     def _upper(cls, value: object) -> object:
         if isinstance(value, list):
             return [v.strip().upper() if isinstance(v, str) else v for v in value]
         return value
 
-    @field_validator("countries")
+    @field_validator("countries", "affected_countries")
     @classmethod
     def _iso3_shape(cls, value: list[str]) -> list[str]:
         bad = [v for v in value if not ISO3.match(v)]
@@ -160,7 +165,7 @@ def response_format() -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class CheckedResult:
-    """A validated result, with the unknown country codes it dropped."""
+    """A validated result, with the unknown country codes it dropped from either country list."""
 
     result: ArticleResult
     dropped_countries: tuple[str, ...] = ()
@@ -177,12 +182,16 @@ class BatchCheck:
 
 
 def check_result(data: object, known_countries: Iterable[str]) -> CheckedResult:
-    """Validate one result; unknown country codes are dropped and flagged, not fatal."""
+    """Validate one result. Unknown country codes are dropped and flagged, not fatal, and an
+    affected country that is also an originating country is kept only as originating."""
     result = ArticleResult.model_validate(data)
     known = frozenset(known_countries)
-    dropped = tuple(c for c in result.countries if c not in known)
-    if dropped:
-        result = result.model_copy(update={"countries": [c for c in result.countries if c in known]})
+    dropped = tuple(dict.fromkeys(c for c in (*result.countries, *result.affected_countries)
+                                  if c not in known))
+    countries = [c for c in result.countries if c in known]
+    affected = [c for c in result.affected_countries if c in known and c not in countries]
+    if (countries, affected) != (result.countries, result.affected_countries):
+        result = result.model_copy(update={"countries": countries, "affected_countries": affected})
     return CheckedResult(result=result, dropped_countries=dropped)
 
 

@@ -78,7 +78,7 @@ The filter runs on all GDELT records landed in the pending window (§5), not onl
 - **Requests.** Each request is OpenAI-compatible: `POST https://api.groq.com/openai/v1/chat/completions` with `response_format: {type: json_schema, json_schema: {name, strict: true, schema}}`.
   - The default model is `openai/gpt-oss-120b`. On Groq, strict mode is documented only for the GPT-OSS models.
   - The model, the requests-per-minute cap (default 25, under the free tier's 30) and the daily cap are in `events.yaml`. The task that adds the client checks the free-tier limits for the chosen model on Groq's rate-limits page and writes them into the config comments.
-- **The answer** is `{"results": [{"article_id", "relevant", "event_type", "countries", "commodity_groups", "status", "status_date", "severity", "confidence", "reason"}]}`. Strict mode needs every field present, so the optional fields are nullable rather than omitted.
+- **The answer** is `{"results": [{"article_id", "relevant", "event_type", "countries", "affected_countries", "commodity_groups", "status", "status_date", "severity", "confidence", "reason"}]}`. Strict mode needs every field present, so the optional fields are nullable rather than omitted. `countries` is where the disruption originates (the country imposing a measure, or where a strike or closure happens), and it is the dedup key (§6). `affected_countries` is the targets the headline names ("US tariff on Chinese chips": `USA`, affected `CHN`); empty means every buyer. Keeping them apart stops a two-country tariff from splitting into two events, and lets week-4 matching ask whether India, or a supplier India depends on, is hit.
 - **Validation.** Pydantic validates the answer again. Unknown country codes are dropped and flagged. A result for an id that was not in the batch is discarded. A missing id stays pending.
 - **Errors.**
   - A 429 is retried after `retry-after` (or with backoff) up to `extract.max_tries`.
@@ -109,7 +109,7 @@ The steps, in a fixed order so a rebuild gives the same ids:
    - any status while an event is open and within `dedup.policy_window_days` (default 180): join it;
    - lifted: close the event.
    
-   Results without a status date use the article's seen date.
+   Results without a status date use the article's seen date. Only `countries` splits records; `affected_countries` is carried along and unioned per event.
 5. **Other news** (strike, port closure, conflict, shortage). Results are split the same way. A result joins the open event of the same (type, country, group) whose `last_updated` is within `dedup.window_hours`, otherwise it opens a new one. A missing commodity group becomes `any`.
 6. **Event ids** come from the first member (§step 1 order): `usgs:<id>`, `gdacs:<type>:<eventid>`, or `news:<type>:<iso3>:<group>:<first article id>`. A later member cannot be earlier in that order, because a rebuild only adds files with later `fetched_at`. So ids are stable.
 

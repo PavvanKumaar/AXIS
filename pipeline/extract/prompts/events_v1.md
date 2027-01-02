@@ -20,7 +20,7 @@ If a headline fits more than one type, pick the one the headline is mainly about
 
 ## Not relevant
 
-Set `relevant` to false, and `event_type`, `status`, `status_date` and `severity` to null, with empty `countries` and `commodity_groups`, when:
+Set `relevant` to false, and `event_type`, `status`, `status_date` and `severity` to null, with empty `countries`, `affected_countries` and `commodity_groups`, when:
 
 - The headline reports a natural hazard: an earthquake, cyclone, typhoon, hurricane, flood, volcano, drought or wildfire, even if it mentions factories or supply. AXIS gets those from GDACS and USGS.
 - The headline is speculation without a decision: something a country "may", "could", "mulls", "considers", "plans to consider", "is urged to" or "threatens" do, or analysts "warn" of. Mark it not relevant unless the headline says the decision was made.
@@ -29,7 +29,10 @@ Set `relevant` to false, and `event_type`, `status`, `status_date` and `severity
 
 ## Countries
 
-`countries` holds ISO 3166-1 alpha-3 codes (for example `IDN`, `CHN`, `USA`, `TWN`, `MYS`), in capitals. List the country where the disruption originates: the country that imposes the ban, restriction or tariff, or where the strike, closure, conflict or shortage happens. Do not list a country only because it is the target or is affected. Use an empty list when the headline names no country.
+Both country lists hold ISO 3166-1 alpha-3 codes (for example `IDN`, `CHN`, `USA`, `TWN`, `MYS`, `IND`), in capitals.
+
+- `countries`: where the disruption originates: the country that imposes the ban, restriction or tariff, or where the strike, closure, conflict or shortage happens. Use an empty list when the headline names no such country.
+- `affected_countries`: the countries the headline names as the target of the measure or as cut off from supply, for example the country whose goods a tariff falls on, or the buyers an export ban names. Do not repeat a country from `countries`. Use an empty list when the headline names none, which means the measure applies to every buyer.
 
 ## Commodity groups
 
@@ -69,7 +72,11 @@ For a relevant event, `severity` is your reading of how much it could cut supply
 
 Headline: "Indonesia to ban palm oil exports from April 28", seen 2022-04-22.
 
-Result: relevant, `export_ban`, countries `["IDN"]`, commodity groups `["oils"]`, status `announced`, status date `2022-04-28`, severity `high`.
+Result: relevant, `export_ban`, countries `["IDN"]`, affected countries `[]`, commodity groups `["oils"]`, status `announced`, status date `2022-04-28`, severity `high`.
+
+Headline: "United States raises tariff on Chinese memory chips".
+
+Result: relevant, `tariff`, countries `["USA"]`, affected countries `["CHN"]`, commodity groups `["chips"]`, status `widened`, status date null, severity `medium`.
 
 Headline: "Strong earthquake hits Taiwan, chip plants checked".
 

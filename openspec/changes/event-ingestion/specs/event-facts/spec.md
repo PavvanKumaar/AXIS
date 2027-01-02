@@ -14,7 +14,7 @@ The build SHALL produce `fact_event`, `event_source` and `event_status` from the
 - **THEN** all three tables have the same rows, including the same event ids
 
 ### Requirement: Events carry the agreed columns
-Each `fact_event` row SHALL hold a stable `event_id`, `event_type`, `category` (hazard or news), point latitude and longitude when known, `countries` (ISO3), `commodity_groups`, `severity` (low, medium or high) with the source's raw value, `confidence`, `first_seen`, `last_updated`, `ended_at`, `status`, `source_count`, `published_at` and `ingested_at`.
+Each `fact_event` row SHALL hold a stable `event_id`, `event_type`, `category` (hazard or news), point latitude and longitude when known, `countries` (ISO3, where it originates), `affected_countries` (ISO3, the named targets of a news event, empty for hazards and for measures on every buyer), `commodity_groups`, `severity` (low, medium or high) with the source's raw value, `confidence`, `first_seen`, `last_updated`, `ended_at`, `status`, `source_count`, `published_at` and `ingested_at`.
 
 #### Scenario: Quake row
 - **WHEN** one USGS quake of magnitude 6.4 is built
@@ -74,6 +74,13 @@ A news result of type strike, port closure, conflict or shortage SHALL join an e
 #### Scenario: Second source arrives later
 - **WHEN** a USGS quake is built, and a later build adds the matching GDACS record
 - **THEN** the event keeps the id it had after the first build
+
+### Requirement: News events are keyed by the originating country
+News events SHALL be split and joined by their originating `countries` only. An event's `affected_countries` SHALL be the union of its members' affected countries, so a two-country measure stays one event.
+
+#### Scenario: Tariff on another country's goods
+- **WHEN** one result is a tariff with countries `USA` and affected countries `CHN`, and a later result for the same tariff adds affected country `KOR`
+- **THEN** there is one event in `USA`, with affected countries `CHN` and `KOR`
 
 ### Requirement: Hazard countries are resolved, never guessed
 GDACS events SHALL take their countries from GDACS. A USGS event SHALL take the countries of a GDACS record joined to it, otherwise the country named at the end of its place text, through the names and aliases in the event country reference. When no country resolves, `countries` SHALL be empty and the event flagged `country_unresolved`.

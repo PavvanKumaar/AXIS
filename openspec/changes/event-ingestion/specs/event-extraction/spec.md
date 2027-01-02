@@ -23,13 +23,14 @@ Each result SHALL be checked against the event schema before it is landed: event
 #### Scenario: Unknown country code
 - **WHEN** a result lists the countries `IDN` and `XXX`
 - **THEN** the result is kept with `IDN` only and is marked as having dropped an unknown code
+- **AND** the same applies to unknown codes in `affected_countries`
 
 #### Scenario: Not JSON
 - **WHEN** the model returns text that does not parse as the schema
 - **THEN** nothing is landed for that batch, its articles stay pending, and the failure is counted in the run report
 
 ### Requirement: An article is either not relevant or one event
-Each result SHALL either mark the article as not relevant or describe one event of a disruption type (export ban, import restriction, tariff, strike, port closure, conflict or shortage) with its countries, commodity groups and, for policy types, a status and the date it applies from. Natural hazards SHALL be marked not relevant, because they come from GDACS and USGS.
+Each result SHALL either mark the article as not relevant or describe one event of a disruption type (export ban, import restriction, tariff, strike, port closure, conflict or shortage) with its countries, affected countries, commodity groups and, for policy types, a status and the date it applies from. Natural hazards SHALL be marked not relevant, because they come from GDACS and USGS.
 
 #### Scenario: Export ban headline
 - **WHEN** the headline is "Indonesia to ban palm oil exports from April 28"
@@ -38,6 +39,17 @@ Each result SHALL either mark the article as not relevant or describe one event 
 #### Scenario: Earthquake headline
 - **WHEN** the headline reports an earthquake in Taiwan
 - **THEN** the result marks it not relevant
+
+### Requirement: Results name where a disruption starts and who it hits
+A result's `countries` SHALL be where the disruption originates: the country that imposes the measure, or where the strike, closure, conflict or shortage happens. Its `affected_countries` SHALL be the countries the headline names as the target of the measure or as cut off from supply, and SHALL be empty when the headline names none, which means the measure applies to every buyer.
+
+#### Scenario: Tariff between two countries
+- **WHEN** the headline is "United States raises tariff on Chinese memory chips"
+- **THEN** the result is a tariff with countries `USA` and affected countries `CHN`, for the chips group
+
+#### Scenario: Measure on every buyer
+- **WHEN** the headline is "Indonesia to ban palm oil exports from April 28"
+- **THEN** the result has countries `IDN` and no affected countries
 
 ### Requirement: Results carry their provenance
 Every landed result SHALL record the article id and URL, `model`, `prompt_version`, `extracted_at` and the `run_id`, and the model's confidence SHALL be stored as reported and labelled as the model's own estimate, not a calibrated probability.
